@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b1a10"><title>Akeem’s Game</title><style>
 body{margin:0;padding:24px;background:#2b1a10;color:#fbeed5;font:16px system-ui,sans-serif;text-align:center}h1{font:700 34px Georgia,serif;color:#f4c46a}
 a,button{display:block;box-sizing:border-box;width:100%;max-width:360px;margin:14px auto;padding:24px;border:0;border-radius:18px;background:#fbeed5;color:#2b1a10;font:700 22px Georgia,serif;text-decoration:none}[hidden]{display:none}</style></head><body>
-<h1>Akeem’s Game</h1><p>Choose a game</p><a href="ayo.html">Ayò Ọlọ́pọ́n</a><a href="draughts.html">Draughts</a><button id="i" hidden>Install app</button>
+<h1>Akeem’s Game</h1><p>Choose a game</p><a href="ayo.html">Ayò Ọlọ́pọ́n</a><a href="draughts.html">Draughts</a><a href="whot.html">Whot</a><button id="i" hidden>Install app</button>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let a;addEventListener('beforeinstallprompt',e=>{e.preventDefault();a=e;i.hidden=false});i.onclick=()=>{a.prompt();i.hidden=true};</script></body></html>
