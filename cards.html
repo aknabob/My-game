@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Akeem’s Cards</title>
+<meta name="claude:search" content="Five playing card games against the computer: Eléwénjewé, Crazy Eights, Rummy, Whist and War. Players can change the table colour and card back.">
+<style>
+body{margin:0;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--t,#0f4d2e);color:#fff;font:15px system-ui,sans-serif;text-align:center;min-height:100vh;box-sizing:border-box}
+h1{font:700 24px Georgia,serif;margin:4px;color:#ffd76a}.row{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:10px 0;align-items:center}
+.card{width:48px;height:70px;border:0;border-radius:7px;background:#fff;color:#111;padding:0;font:700 18px Georgia,serif;display:grid;place-content:center;line-height:1.1;box-shadow:0 2px 5px #0008}.card b{font-size:26px}.red{color:#c4122f}
+.back{background:var(--b,#9b1c31);color:#ffd76a;font:italic 700 11px Georgia,serif;box-shadow:inset 0 0 0 3px var(--b,#9b1c31),inset 0 0 0 4px #ffd76a}.no{opacity:.5}.sel{outline:3px solid #ffd76a}
+button,select{font:inherit;border:0;border-radius:8px;padding:8px 10px;background:#fff;color:#222}details{margin:10px 0}
+</style><script src="music.js"></script></head><body><h1>Akeem’s Cards</h1>
+<div class="row"><select id="game" aria-label="Game"><option>Eléwénjewé</option><option>Crazy Eights</option><option>Rummy</option><option>Whist</option><option>War</option></select><button id="new">New game</button></div>
+<div id="opp" class="row"></div><div id="mid" class="row"></div><p id="msg" aria-live="polite"></p><div id="act" class="row"></div><div id="me" class="row"></div>
+<details><summary>Settings and rules</summary><div class="row"><label>Players <select id="n"><option>2</option><option>3</option><option>4</option></select></label><label>Table <select id="tb"><option value="#0f4d2e">Green</option><option value="#12315c">Blue</option><option value="#4a0f1c">Wine</option><option value="#111418">Black</option></select></label><label>Back <select id="bk"><option value="#9b1c31">Red</option><option value="#14529c">Blue</option><option value="#5b2a86">Purple</option><option value="#222">Black</option></select></label></div><label><input type="checkbox" id="yr"> Yorùbá rules (Eléwénjewé)</label><label><input type="checkbox" id="mus" checked> Music</label><label><input type="checkbox" id="snd" checked> Sounds</label><p id="rules"></p></details>
+<script>
+const $=i=>document.getElementById(i),SU=['♠','♥','♣','♦'],RK=r=>({11:'J',12:'Q',13:'K',14:'A'})[r]||r;
+const RULES={'Eléwénjewé':'Play one card. It takes a card of the same rank, and a 2–10 also takes sets adding up to it (Ace is 1). J, Q and K only take their own rank. Tap table cards to choose what to take, or just tap your card. Leftovers go to whoever played last. Most cards after 4 rounds wins. Yorùbá rules: when taking more than one card, all must differ from each other and from your card.','Crazy Eights':'Match suit or number. 8 is wild: call a suit. 2 makes the next player pick two (can be stacked). Jack skips. First to empty their hand wins.','Rummy':'Take from the market or the pile, then discard. Win when your other 7 cards form sets (same number) or runs (same suit, in order), 3 or more each.','Whist':'4 players: you and Computer 3 are partners. Follow the suit led if you can. Trumps beat other suits. Most of 13 tricks wins.','War':'Both flip a card; the higher takes both. A tie means war: 3 cards down, then flip again. After 300 flips, most cards wins.'};
+let G,T,sel=[],match={round:0,total:[]};
+/* Eléwénjewé: largest legal capture for card c among the cards allowed by the only-mask */
+function scoop(c,t,only){const val=x=>x.r==14?1:x.r<11?x.r:0,v=val(c),sets=[];t.forEach((x,i)=>x.r==c.r&&sets.push(1<<i));
+ if(v>1){const add=(i,m,sum,k)=>{if(sum==v&&k>1)sets.push(m);for(;i<t.length;i++){const w=val(t[i]);if(w&&sum+w<=v)add(i+1,m|1<<i,sum+w,k+1)}};add(0,0,0,0)}
+ const legal=m=>{const a=t.filter((x,i)=>m>>i&1);return !$('yr').checked||a.length<2||new Set([c.r,...a.map(x=>x.r)]).size==a.length+1};
+ let top=0,n=0;const seen=new Set(),go=m=>{if(seen.has(m)||seen.size>20000)return;seen.add(m);const k=t.filter((x,i)=>m>>i&1).length;if(k>n){n=k;top=m}for(const q of sets)if(!(m&q)&&(only===undefined||(q&only)==q)&&legal(m|q))go(m|q)};go(0);return top}
+function scoopPlay(p,i,mask){const c=G.h[p].splice(i,1)[0],got=G.table.filter((x,k)=>mask>>k&1);sel=[];
+ if(got.length){G.table=G.table.filter(x=>!got.includes(x));G.got[p]+=got.length+1;G.lastP=p;G.msg=`${who(p)} took ${got.map(nm).join(' ')} with ${nm(c)}.`}else{G.table.push(c);G.msg=`${who(p)} placed ${nm(c)}.`}
+ const played=p;G.turn=(p+1)%G.n;
+ if(G.h.every(h=>!h.length)){if(G.deck.length){G.h=G.h.map(()=>G.deck.splice(0,4));sort(G.h[0])}else{G.got[played]+=G.table.length;G.table=[];G.got.forEach((x,k)=>match.total[k]+=x);match.round++;
+  const t=match.total,top=Math.max(...t),w=t.map((x,k)=>x==top?who(k):'').filter(Boolean).join(' & ');
+  end(match.round<4?`Round ${match.round} of 4 over: ${G.got.map((x,k)=>who(k)+' '+x).join(', ')}. Tap New game for the next round.`:`Final: ${t.map((x,k)=>who(k)+' '+x).join(', ')}. ${w} won! 🏆`)}}draw()}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const sort=h=>h.sort((a,b)=>a.s-b.s||a.r-b.r),who=p=>p?'Computer '+(p+1):'You',nm=c=>RK(c.r)+SU[c.s],last=a=>a[a.length-1];
+function card(c,fn,dim){const e=document.createElement(fn?'button':'div');e.className='card'+(c?(c.s%2?' red':''):' back')+(dim?' no':'');e.innerHTML=c?`${RK(c.r)}<br><b>${SU[c.s]}</b>`:'AKEEM';e.setAttribute('aria-label',c?nm(c):'Face-down card');if(fn)e.onclick=fn;return e}
+const button=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b};
+function start(){const g=$('game').value,n=g=='War'?2:g=='Whist'?4:+$('n').value;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});shuffle(d);let table=[];if(g=='Eléwénjewé'){table=d.filter(c=>c.s==3&&[9,11,12,13].includes(c.r));table.forEach(c=>d.splice(d.indexOf(c),1))}
+ const k=g=='Eléwénjewé'?4:g=='War'?26:g=='Whist'?13:g=='Rummy'?7:n>2?5:7;G={g,n,turn:0,msg:'',over:false,h:Array.from({length:n},()=>d.splice(0,k)),deck:d,pile:[],pend:0,flips:0,trick:[],won:[0,0],drawn:false,table,got:Array(n).fill(0),lastP:0};sel=[];if(g=='Eléwénjewé'){if(match.round>=4||match.round==0||match.total.length!=n)match={round:0,total:Array(n).fill(0)};G.turn=match.round%n;sort(G.h[0])}
+ if(g=='Whist')G.trump=G.h[3][12].s;if(g=='Crazy Eights'||g=='Rummy'){G.pile=[d.pop()];G.suit=G.pile[0].s}if(g!='War')G.h.forEach(sort);draw()}
+const end=t=>{G.over=true;G.msg=t};
+function stock(){if(!G.deck.length&&G.pile.length>1)G.deck=shuffle(G.pile.splice(0,G.pile.length-1));return G.deck.pop()}
+function give(p,n){while(n--){const c=stock();if(c)G.h[p].push(c)}sort(G.h[p])}
+/* Crazy Eights */
+const fits=c=>G.pend?c.r==2:c.r==8||c.s==G.suit||c.r==last(G.pile).r;
+function eight(p,i,suit){const c=G.h[p].splice(i,1)[0];G.pile.push(c);G.suit=c.r==8?suit:c.s;G.msg=`${who(p)} played ${nm(c)}.`+(c.r==8?` Suit: ${SU[suit]}`:'');if(c.r==2)G.pend+=2;
+ if(!G.h[p].length)end(`${who(p)} won! 🏆`);else{if(G.h[p].length==1)G.msg+=' Last card!';G.turn=(p+(c.r==11?2:1))%G.n}draw()}
+function pickUp(p){const k=G.pend||1;G.pend=0;give(p,k);G.msg=`${who(p)} picked ${k}.`;G.turn=(p+1)%G.n;draw()}
+/* Rummy: most cards that fit into sets and runs */
+function melded(h){const M=[];for(let m=1;m<1<<h.length;m++){const c=h.filter((x,i)=>m>>i&1);if(c.length<3)continue;const set=c.every(x=>x.r==c[0].r);
+ const run=c.every(x=>x.s==c[0].s)&&[0,1].some(low=>{const v=c.map(x=>low&&x.r==14?1:x.r).sort((a,b)=>a-b);return v.every((x,i)=>!i||x==v[i-1]+1)});if(set||run)M.push([m,c.length])}
+ const best=(u,from)=>M.slice(from).reduce((b,[m,l],i)=>m&u?b:Math.max(b,l+best(u|m,from+i+1)),0);return best(0,0)}
+const near=(h,c)=>h.filter(x=>x!==c&&(x.r==c.r||x.s==c.s&&Math.abs(x.r-c.r)<3)).length;
+const spare=h=>h.map((c,i)=>[melded(h.filter((x,k)=>k!=i))*10-near(h,c),i]).sort((a,b)=>b[0]-a[0])[0][1];
+function take(p,fromPile){const c=fromPile?G.pile.pop():stock();if(c)G.h[p].push(c);sort(G.h[p]);G.drawn=true;G.msg=p?'':'Now tap a card to discard.';draw()}
+function drop(p,i){const c=G.h[p].splice(i,1)[0];G.pile.push(c);G.drawn=false;G.msg=`${who(p)} discarded ${nm(c)}.`;if(melded(G.h[p])==G.h[p].length)end(`${who(p)} made Rummy and won! 🏆`);else G.turn=(p+1)%G.n;draw()}
+/* Whist */
+const power=c=>c.r+(c.s==G.trump?200:c.s==G.trick[0].c.s?100:0);
+const best=()=>G.trick.reduce((a,b)=>power(b.c)>power(a.c)?b:a);
+const legal=(p,c)=>!G.trick.length||G.trick.length==4||c.s==G.trick[0].c.s||!G.h[p].some(x=>x.s==G.trick[0].c.s);
+function lay(p,i){if(G.trick.length==4)G.trick=[];const c=G.h[p].splice(i,1)[0];G.trick.push({p,c});G.msg='';if(G.trick.length<4)G.turn=(p+1)%4;else{const w=best().p;G.won[w%2]++;G.turn=w;G.msg=`${who(w)} took the trick.`;
+ if(!G.h[0].length)end(G.won[0]>6?`Your team won ${G.won[0]} to ${G.won[1]}! 🏆`:`Computers won ${G.won[1]} to ${G.won[0]}.`)}draw()}
+/* War */
+function flip(){const [a,b]=G.h;let pot=[],x,y;do{if(x){pot.push(...a.splice(0,Math.min(3,a.length-1)),...b.splice(0,Math.min(3,b.length-1)))}if(!a.length||!b.length)break;x=a.shift();y=b.shift();pot.push(x,y)}while(x.r==y.r);
+ G.trick=[{p:0,c:x},{p:1,c:y}];const w=x.r>y.r?0:y.r>x.r?1:a.length?0:1;G.h[w].push(...shuffle(pot));G.msg=`${who(w)} took ${pot.length} cards.`;
+ if(!a.length||!b.length||++G.flips>=300)end(a.length==b.length?'Draw.':a.length>b.length?'You won! 🏆':'Computer won.');draw()}
+function cpu(){const p=G.turn,h=G.h[p];if(G.over||!p)return;
+ if(G.g=='Eléwénjewé'){const o=h.map((c,i)=>{const m=scoop(c,G.table);return[m?G.table.filter((x,k)=>m>>k&1).length*100:-(c.r==14?1:c.r),i,m]}).sort((a,b)=>b[0]-a[0])[0];return scoopPlay(p,o[1],o[2])}
+ if(G.g=='Crazy Eights'){const m=h.map((c,i)=>i).filter(i=>fits(h[i]));if(!m.length)return pickUp(p);const i=m.find(i=>h[i].r!=8)??m[0];const n=[0,0,0,0];h.forEach((c,k)=>k!=i&&n[c.s]++);return eight(p,i,n.indexOf(Math.max(...n)))}
+ if(G.g=='Rummy'){if(G.drawn)return drop(p,spare(h));return take(p,melded([...h,last(G.pile)])>melded(h))}
+ const m=h.map((c,i)=>i).filter(i=>legal(p,h[i])).sort((a,b)=>(h[a].r+(h[a].s==G.trump)*20)-(h[b].r+(h[b].s==G.trump)*20));
+ let i=m[0];if(G.trick.length&&G.trick.length<4){const t=best();if(t.p%2!=p%2)i=m.find(k=>power(h[k])>power(t.c))??m[0]}else i=m.find(k=>h[k].r==14&&h[k].s!=G.trump)??m[0];lay(p,i)}
+function draw(){const{g,h,over}=G,mine=!over&&G.turn==0;$('rules').textContent=RULES[g];
+ $('opp').textContent=h.slice(1).map((x,i)=>`${who(i+1)}: ${x.length} cards`).join('  ·  ');
+ const mid=[],act=[];
+ if(g=='Crazy Eights'){mid.push(card(last(G.pile)),card(null,()=>mine&&pickUp(0)));}
+ if(g=='Rummy'){mid.push(card(last(G.pile)||null,()=>mine&&!G.drawn&&G.pile.length&&take(0,true)),card(null,()=>mine&&!G.drawn&&take(0,false)))}
+ if(g=='Whist'||g=='War')G.trick.forEach(t=>{const d=document.createElement('div');d.append(card(t.c),who(t.p).replace('Computer ','C'));mid.push(d)});
+ if(g=='Eléwénjewé'){G.table.forEach((c,k)=>{const e=card(c,()=>{sel=sel.includes(k)?sel.filter(x=>x!=k):[...sel,k];draw()});if(sel.includes(k))e.classList.add('sel');mid.push(e)})}
+ if(g=='War'&&!over)act.push(button('Flip',flip));
+ $('mid').replaceChildren(...mid);
+ $('me').replaceChildren(...(g=='War'?[card(null)]:h[0].map((c,i)=>{const ok=mine&&(g=='Crazy Eights'?fits(c):g=='Rummy'?G.drawn:g=='Eléwénjewé'?true:legal(0,c));
+  return card(c,()=>{if(!ok)return;if(g=='Eléwénjewé'){const want=sel.reduce((m,k)=>m|1<<k,0),m=scoop(c,G.table,want||undefined);
+   if(want)return m==want?scoopPlay(0,i,m):($('msg').textContent='That card can’t take those. Change your choice.');
+   if(!m)return scoopPlay(0,i,0);return $('act').replaceChildren(button(`Take ${G.table.filter((x,k)=>m>>k&1).map(nm).join(' ')}`,()=>scoopPlay(0,i,m)),button('Just place it',()=>scoopPlay(0,i,0)))}
+  if(g=='Rummy')drop(0,i);else if(g=='Whist')lay(0,i);else if(c.r!=8||h[0].length==1)eight(0,i,c.s);else $('act').replaceChildren(...SU.map((s,k)=>button(s,()=>eight(0,i,k))))},!ok)})));
+ $('act').replaceChildren(...act);
+ const info=g=='Eléwénjewé'?` Cards won: ${G.got.map((x,k)=>who(k).replace('Computer ','C')+' '+x).join(', ')}. Round ${Math.min(match.round+(over?0:1),4)} of 4.`:g=='Whist'?` Trumps ${SU[G.trump]} · Tricks: you ${G.won[0]}, them ${G.won[1]}`:g=='War'?` You have ${h[0].length} cards.`:g=='Crazy Eights'?` Suit: ${SU[G.suit]}`+(G.pend?` · Pick ${G.pend} or play a 2`:''):'';
+ $('msg').textContent=G.msg+info+(over||g=='War'?'':mine?' Your turn.':' …');
+ clearTimeout(T);if(!over&&G.turn)T=setTimeout(cpu,G.trick.length==4?1800:900)}
+$('new').onclick=start;$('game').onchange=start;$('n').onchange=start;$('yr').onchange=start;
+$('tb').onchange=e=>document.body.style.setProperty('--t',e.target.value);$('bk').onchange=e=>document.body.style.setProperty('--b',e.target.value);
+let AC,beat=0,heard='';
+function tone(f,d,v){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+addEventListener('pointerdown',()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!AC){AC=new C();setInterval(()=>{if($('mus').checked&&!document.hidden)akeemStep(beat++,tone,.06)},330)}AC.resume()});
+new MutationObserver(()=>{const m=$('msg').textContent.split('.')[0];if(m==heard)return;heard=m;if($('snd').checked){tone(520,.15,.2);if(G.over&&m.includes('won'))[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.4,.2),i*150))}}).observe($('msg'),{childList:true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();
+</script></body></html>
