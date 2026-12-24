@@ -10,7 +10,7 @@ button,select{font:inherit;border:0;border-radius:8px;padding:8px;background:#fb
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:8px auto;text-align:left;font-size:13px}.set select,.set input{width:100%}
 .conf{position:fixed;top:-20px;width:9px;height:14px;animation:f 3s linear forwards;pointer-events:none}@keyframes f{to{transform:translateY(110vh) rotate(720deg)}}
 .flip #board,.flip .pc{transform:rotate(180deg)}summary{margin:8px}
-</style><script src="music.js"></script><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="net.js"></script></head><body><h1>Draughts<small>by Akeem</small></h1><div id="info"></div><div id="board"></div><p id="msg" aria-live="polite"></p>
+</style><script src="music.js"></script><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="net.js"></script></head><body><h1>Draughts<small>by Akeem</small></h1><div id="info"></div><div id="board"></div><p id="msg" aria-live="polite"></p>
 <button id="new">New game</button> <button id="undo">Undo</button> <button id="draw">Draw</button> <button id="clr">Clear tally</button>
 <details><summary>Settings</summary><div class="set" id="set"></div></details><p id="about"></p>
 <script>
