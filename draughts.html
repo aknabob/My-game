@@ -9,9 +9,10 @@ h1{font:700 26px Georgia,serif;margin:4px}h1 small{display:block;font-size:13px;
 button,select{font:inherit;border:0;border-radius:8px;padding:8px;background:#fbeed5;color:#2b1a10}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:8px auto;text-align:left;font-size:13px}.set select,.set input{width:100%}
 .conf{position:fixed;top:-20px;width:9px;height:14px;animation:f 3s linear forwards;pointer-events:none}@keyframes f{to{transform:translateY(110vh) rotate(720deg)}}
-</style><script src="music.js"></script></head><body><h1>Draughts<small>by Akeem</small></h1><div id="info"></div><div id="board"></div><p id="msg" aria-live="polite"></p>
+.flip #board,.flip .pc{transform:rotate(180deg)}summary{margin:8px}
+</style><script src="music.js"></script><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="net.js"></script></head><body><h1>Draughts<small>by Akeem</small></h1><div id="info"></div><div id="board"></div><p id="msg" aria-live="polite"></p>
 <button id="new">New game</button> <button id="undo">Undo</button> <button id="draw">Draw</button> <button id="clr">Clear tally</button>
-<div class="set" id="set"></div><p id="about"></p>
+<details><summary>Settings</summary><div class="set" id="set"></div></details><p id="about"></p>
 <script>
 // size, men capture back, flying king, must take most, mirrored board, side that starts (0 light, 1 dark)
 const R={'Nigerian':[10,1,1,0,1,0,'Long diagonal on your right. Take any capture line you like.'],
@@ -106,4 +107,14 @@ let sure;$('draw').onclick=()=>{if(busy||G.over||ai())return;const b=$('draw');
  hist.push(JSON.stringify(G));G={...G,over:3};tally[2]++;path=[];fx(400,.5);draw();save()};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(G&&R[G.rule]){draw();computer()}else start();
+const nap=()=>new Promise(r=>setTimeout(r,100));let chain=Promise.resolve(),oldMode;
+const lock=on=>{KEYS.forEach(i=>$(i).disabled=on);document.querySelectorAll('#set select').forEach(e=>{if(/Mode|Rules/.test(e.parentNode.textContent))e.disabled=on})};
+const NET=akeemNet('draughts',{names:['Light','Dark'],
+join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);path=[];if(!s)start();else draw()},
+leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save();computer()},
+data(d){chain=chain.then(async()=>{while(busy)await nap();if(d.G){G=d.G;hist=[];path=[];draw();save()}else await play(d.m)})}});
+const KEYS=['undo','clr','draw'];
+const play0=play;play=m=>{if(NET.on&&G.turn==NET.side)NET.send({m});return play0(m)};
+const tap0=tap;tap=(i,a)=>{if(!NET.on||G.turn==NET.side)tap0(i,a)};
+const start0=start;start=()=>{start0();NET.send({G})};
 </script></body></html>
