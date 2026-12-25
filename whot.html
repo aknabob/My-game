@@ -8,7 +8,8 @@ h1{font:700 24px Georgia,serif;margin:2px;color:#ffd76a}
 .card svg{width:36px;height:36px;fill:currentColor}.no{opacity:.55}.back{background:var(--c);color:#fff;justify-content:center;box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 5px #ffd76a,0 3px 6px #0007}.back i{font:italic 700 19px Georgia,serif;transform:rotate(-35deg);text-shadow:1px 2px 2px #000a}[data-back=Stripes] .back{background:repeating-linear-gradient(45deg,var(--c) 0 6px,#fff3 6px 9px),var(--c)}[data-back=Dots] .back{background:radial-gradient(#fff5 2px,transparent 3px) 0 0/11px 11px,var(--c)}.card.small{width:26px;height:38px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffd76a}.small i{font-size:9px}.opp{padding:4px;border:2px solid transparent;border-radius:8px;font-size:13px}.opp div{display:flex;justify-content:center;margin-top:3px}.opp .card+.card{margin-left:-14px}.turn{border-color:#ffd76a}.qr{background:#fff;padding:12px}#phones input{font:inherit;padding:8px;border-radius:8px;border:0}
 button,select{font:inherit;border:0;border-radius:8px;padding:8px 12px;background:#fff;color:#222}button.card{padding:3px;background:var(--face,#fffaf0);color:var(--c)}button.back{background-color:var(--c);color:#fff}[data-back=Stripes] button.back{background-image:repeating-linear-gradient(45deg,var(--c) 0 6px,#fff3 6px 9px)}[data-back=Dots] button.back{background-image:radial-gradient(#fff5 2px,transparent 3px);background-size:11px 11px}button.back:not(.x){padding:3px}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;max-width:380px;margin:8px auto}.set select{width:100%}details{margin:10px 0}
-</style><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="music.js"></script></head><body><h1>Akeem’s Whot</h1><div id="info"></div><div class="row" id="cpu"></div><div class="row" id="mid"></div><p id="msg" aria-live="polite"></p><button id="call" hidden>Say “Last card”</button><div class="row" id="pick"></div><div class="row" id="me"></div>
+#tally{margin:6px 0;font-size:13px}#tally button{font-size:12px;padding:4px 8px}
+</style><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="music.js"></script></head><body><h1>Akeem’s Whot</h1><div id="info"></div><div class="row" id="cpu"></div><div class="row" id="mid"></div><div id="tally"></div><p id="msg" aria-live="polite"></p><button id="call" hidden>Say “Last card”</button><div class="row" id="pick"></div><div class="row" id="me"></div>
 <button id="new">New game</button>
 <details id="phones" hidden><summary>Play on 2–4 phones</summary><p>Creator picks the number of players in settings first.</p><p><button id="make">Create code</button></p><p><input id="code" inputmode="numeric" maxlength="5" size="8" placeholder="Code"> <button id="join">Join</button></p><p>Hotspot, no internet:</p><p><button id="qr">Add a phone by QR</button> <button id="scan">Scan to join</button></p><div id="area"></div><p id="net" aria-live="polite"></p></details>
 <details><summary>Look and settings</summary><div class="set" id="set"></div></details>
@@ -18,22 +19,22 @@ button,select{font:inherit;border:0;border-radius:8px;padding:8px 12px;backgroun
 const S=['Circle','Triangle','Cross','Square','Star'];
 const P=['<circle cx="20" cy="20" r="16"/>','<path d="M20 3 38 36H2Z"/>','<path d="M14 3h12v11h11v12H26v11H14V26H3V14h11Z"/>','<path d="M5 5h30v30H5Z"/>','<path d="m20 2 5 13h14L28 23l4 14-12-9-12 9 4-14L1 15h14Z"/>'];
 const N=[[1,2,3,4,5,7,8,10,11,12,13,14],[1,2,3,4,5,7,8,10,11,12,13,14],[1,2,3,5,7,10,11,13,14],[1,2,3,5,7,10,11,13,14],[1,2,3,4,5,7,8]];
-const OPT={'Last card call':{'You must call':1,Automatic:0},'Finished market':{'Return played cards':1,'Count cards':0},Players:{2:2,3:3,4:4},'Card back':{Classic:0,Stripes:1,Dots:2},Table:{Green:'#0f4d2e',Blue:'#12315c',Wine:'#4a0f1c',Black:'#111418',Wood:'#4a2a12'},'Card colour':{Red:'#9b1c31',Blue:'#14529c',Green:'#1d6b3a',Purple:'#5b2a86',Black:'#222'},'Card face':{Cream:'#fffaf0',White:'#ffffff',Gold:'#ffe9a8',Sky:'#e3f2ff'},'Defend pick cards':{Yes:1,No:0},Sound:{On:1,Off:0},Music:{On:1,Off:0}};
+const OPT={'Defended pick':{'Pick only 2 or 3':0,'Add up':1},'Last card call':{'You must call':1,Automatic:0},'Finished market':{'Return played cards':1,'Count cards':0},Players:{2:2,3:3,4:4},'Card back':{Classic:0,Stripes:1,Dots:2},Table:{Green:'#0f4d2e',Blue:'#12315c',Wine:'#4a0f1c',Black:'#111418',Wood:'#4a2a12'},'Card colour':{Red:'#9b1c31',Blue:'#14529c',Green:'#1d6b3a',Purple:'#5b2a86',Black:'#222'},'Card face':{Cream:'#fffaf0',White:'#ffffff',Gold:'#ffe9a8',Sky:'#e3f2ff'},'Defend pick cards':{Yes:1,No:0},Sound:{On:1,Off:0},Music:{On:1,Off:0}};
 const $=i=>document.getElementById(i),cfg={};let G,AC,armed=false,me=0,guest=null,links=[],beat=0,pc0,peer,sent='';
 for(const k in OPT)cfg[k]=Object.keys(OPT[k])[0];try{Object.assign(cfg,JSON.parse(localStorage.getItem('whot')))}catch(e){}
 function tone(f,d,v){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
 const beep=f=>cfg.Sound=='On'&&tone(f,.2,.2);
 addEventListener('pointerdown',()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!AC){AC=new C();setInterval(()=>{if(cfg.Music=='On'&&window.akeemStep&&!document.hidden)akeemStep(beat++,tone,.05)},330)}AC.resume()});
-const human=p=>p==0||links.some(l=>l.seat==p)||(guest&&G.humans.includes(p));
+const human=p=>p==0||!!(window.away&&away.has(p))||links.some(l=>l.seat==p)||(guest&&G.humans.includes(p));
 const name=p=>p==me?'You':(human(p)?'Player ':'Computer ')+(p+1);
 const svg=s=>`<svg viewBox="0 0 40 40">${P[s]}</svg>`;
 function card(c,tag='div'){const e=document.createElement(tag);e.className='card';const w=c.n==20;e.innerHTML=`<span>${c.n}</span>${w?'<b>Whot</b>':svg(c.s)}<span>${c.n}</span>`;e.setAttribute('aria-label',w?'Whot 20':S[c.s]+' '+c.n);return e}
 const back=(tag,small)=>{const e=document.createElement(tag);e.className='card back'+(small?' small':'');e.innerHTML='<i>Whot</i>';return e};
 const top_=()=>G.pile[G.pile.length-1];
 function ok(c){const t=top_();if(G.pend)return G.defend&&c.n==G.pend.n;if(c.n==20)return true;return t.n==20?c.s==G.want:c.s==t.s||c.n==t.n}
-function start(){if(guest)return;const d=[],N_=+cfg.Players;N.forEach((a,s)=>a.forEach(n=>d.push({s,n})));for(let i=0;i<5;i++)d.push({s:-1,n:20});
+function start(){if(guest)return;away.clear();const d=[],N_=+cfg.Players;N.forEach((a,s)=>a.forEach(n=>d.push({s,n})));for(let i=0;i<5;i++)d.push({s:-1,n:20});
  for(let i=d.length-1;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
- G={h:Array.from({length:N_},()=>d.splice(0,N_>2?5:6)),turn:0,pend:null,over:false,note:[],defend:cfg['Defend pick cards']=='Yes',round:Math.random(),recycle:cfg['Finished market']=='Return played cards',calls:cfg['Last card call']=='You must call'};armed=false;const k=d.findIndex(c=>![1,2,5,8,14,20].includes(c.n));G.pile=d.splice(k,1);G.deck=d;$('pick').innerHTML='';draw()}
+ G={h:Array.from({length:N_},()=>d.splice(0,N_>2?5:6)),turn:0,pend:null,over:false,note:[],defend:cfg['Defend pick cards']=='Yes',round:Math.random(),add:cfg['Defended pick']=='Add up',recycle:cfg['Finished market']=='Return played cards',calls:cfg['Last card call']=='You must call'};armed=false;const k=d.findIndex(c=>![1,2,5,8,14,20].includes(c.n));G.pile=d.splice(k,1);G.deck=d;$('pick').innerHTML='';draw()}
 /* note = [seat or -1, text] pairs, so each phone reads its own "You" */
 const say=(p,t)=>G.note.push([p,t]);
 function finish(w){G.over=true;G.winner=w;say(w,w<0?'Draw.':'won! 🏆')}
@@ -46,16 +47,21 @@ function play(p,i,shape,called){const n=G.h.length,c=G.h[p].splice(i,1)[0];G.pil
  if(c.n==20){G.want=shape;say(-1,`Called ${S[shape]}.`)}
  if(c.n==1){next=p;say(-1,'Hold on!')}if(c.n==8){next=(p+2)%n;say(-1,'Suspension!')}
  if(c.n==14){next=p;say(-1,'General market!');for(let k=1;k<n;k++)take((p+k)%n,1)}
- if(c.n==2||c.n==5){G.pend={n:c.n,total:(G.pend?G.pend.total:0)+(c.n==2?2:3)};say(-1,`Pick ${G.pend.total}!`)}
- if(late){say(p,': no “Last card” call, pick 2.');take(p,2)}G.turn=next;draw()}
+ if(c.n==2||c.n==5){G.pend={n:c.n,total:(G.add&&G.pend?G.pend.total:0)+(c.n==2?2:3)};say(-1,`Pick ${G.pend.total}!`)}
+ if(late){if(next===p)say(p,': “Last card!”');else{say(p,': no “Last card” call, pick 2.');take(p,2)}}G.turn=next;draw()}
 function act(p,a){if(G.over||G.turn!=p)return;if(a.pick)return market(p);const c=G.h[p][a.i];if(c&&ok(c))play(p,a.i,a.k|0,a.call)}
 function move(a){$('pick').innerHTML='';if(G.over||G.turn!=me)return;if(armed)a.call=true;armed=false;if(guest)guest.send(a);else act(me,a)}
 const favourite=h=>{const n=[0,0,0,0,0];h.forEach(c=>c.s>=0&&n[c.s]++);return n.indexOf(Math.max(...n))};
 function cpu(){const p=G.turn;if(guest||G.over||human(p))return;const h=G.h[p],m=h.map((c,i)=>i).filter(i=>ok(h[i]));
  if(!m.length)return market(p);const i=m.find(i=>[1,2,5,8,14].includes(h[i].n))??m.find(i=>h[i].n!=20)??m[0];play(p,i,favourite(h.filter((c,k)=>k!=i)))}
+function tally(key,id,win,label,n){let t;try{t=JSON.parse(localStorage.getItem(key))}catch(e){}t=t||{w:[0,0,0,0,0],d:0,last:null};const put=()=>{try{localStorage.setItem(key,JSON.stringify(t))}catch(e){}};
+ if(win&&id!==t.last){t.last=id;if(win.length)win.forEach(p=>t.w[p]++);else t.d++;put()}
+ const el=document.getElementById('tally');el.textContent='Wins: '+Array.from({length:n},(_,p)=>label(p)+' '+t.w[p]).join(' · ')+' · Draws '+t.d+' ';
+ const b=document.createElement('button');b.textContent='Clear tally';b.onclick=()=>{if(b.textContent=='Clear tally')return b.textContent='Tap again to clear';t={w:[0,0,0,0,0],d:0,last:t.last};put();tally(key,id,null,label,n)};el.appendChild(b)}
 function draw(){const s=document.body.style;s.setProperty('--t',OPT.Table[cfg.Table]);s.setProperty('--c',OPT['Card colour'][cfg['Card colour']]);s.setProperty('--face',OPT['Card face'][cfg['Card face']]);document.body.dataset.back=cfg['Card back'];
  if(!G)return;const n=G.h.length;
  if(!guest)links.forEach(l=>l.send({G,me:l.seat,humans:[0,...links.map(x=>x.seat)]}));
+ tally('tally-whot',G.round,G.over?(G.winner<0?[]:[G.winner]):null,name,n);
  $('info').textContent=`Market: ${G.deck.length}`;
  $('cpu').replaceChildren(...G.h.map((h,p)=>{if(p==me)return'';const d=document.createElement('div');d.className='opp'+(G.turn==p&&!G.over?' turn':'');d.textContent=`${name(p)}: ${h.length}`;const r=document.createElement('div');r.append(...h.slice(0,6).map(()=>back('div',1)));d.appendChild(r);return d}));
  const m=back('button');m.setAttribute('aria-label','Pick from market');m.onclick=()=>move({pick:1});$('mid').replaceChildren(card(top_()),m);
@@ -67,10 +73,11 @@ function draw(){const s=document.body.style;s.setProperty('--t',OPT.Table[cfg.Ta
  const t=top_();$('msg').textContent=G.note.map(([p,x])=>(p<0?'':name(p)+(x[0]==':'?'':' '))+x).join(' ')+' '+(G.over?'':!mine?`${name(G.turn)} to play…`:G.pend?'Defend or tap the market.':(t.n==20?`Play ${S[G.want]}.`:'Your turn: play or tap the market.'));
  $('new').hidden=!!guest;
  const key=JSON.stringify([G.round,G.pile.length,G.deck.length,G.turn]);if(key!=sent){sent=key;beep(mine?660:440);clearTimeout(draw.t);draw.t=setTimeout(cpu,1200)}}
+var away=new Set();
 /* phones: the creator runs the game, others join (up to 4) */
 const tell=t=>$('net').textContent=t,libs=()=>window.Peer||window.jsQR;
-function add(l){const used=links.map(x=>x.seat),seat=[1,2,3].find(p=>p<+cfg.Players&&!used.includes(p));if(!seat||guest)return l.close();l.seat=seat;links.push(l);
- l.data=a=>act(l.seat,a);l.gone=()=>{links=links.filter(x=>x!=l);tell(`Player ${seat+1} left. Computer takes over.`);sent='';draw()};tell(`Player ${seat+1} joined (${links.length+1} of ${cfg.Players}). Start a new game when all are in.`);sent='';draw();setTimeout(draw,600)}
+function add(l){const used=links.map(x=>x.seat),free=p=>p<+cfg.Players&&!used.includes(p),seat=[...away].find(free)||[1,2,3].find(free);if(!seat||guest)return l.close();l.seat=seat;away.delete(seat);links.push(l);
+ l.data=a=>act(l.seat,a);l.gone=()=>{links=links.filter(x=>x!=l);away.add(seat);tell(`Player ${seat+1} lost connection. The game waits: join again, or start a new game.`);sent='';draw()};tell(`Player ${seat+1} joined (${links.length+1} of ${cfg.Players}). Start a new game when all are in.`);sent='';draw();setTimeout(draw,600)}
 function joined(l){guest=l;links=[];l.data=d=>{G=d.G;G.humans=d.humans;me=d.me;draw()};l.gone=()=>{guest=null;me=0;tell('The game creator left.');start()};tell('Joined.');clearTimeout(draw.t)}
 function wrapPeer(c,cb){const l={send:d=>c.send(d),close:()=>c.close()};c.on('data',d=>l.data&&l.data(d));c.on('close',()=>l.gone&&l.gone());c.on('open',()=>cb(l))}
 function server(id,ready){if(!window.Peer)return tell('No internet. Use the hotspot buttons.');if(peer)peer.destroy();tell('Connecting...');peer=id?new Peer(id):new Peer();peer.on('open',ready);peer.on('error',e=>tell(e.type=='peer-unavailable'?'No game with that code.':'Could not connect. Try again.'))}

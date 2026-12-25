@@ -110,8 +110,8 @@ if(G&&R[G.rule]){draw();computer()}else start();
 const nap=()=>new Promise(r=>setTimeout(r,100));let chain=Promise.resolve(),oldMode;
 const lock=on=>{KEYS.forEach(i=>$(i).disabled=on);document.querySelectorAll('#set select').forEach(e=>{if(/Mode|Rules/.test(e.parentNode.textContent))e.disabled=on})};
 const NET=akeemNet('draughts',{names:['Light','Dark'],
-join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);path=[];if(!s)start();else draw()},
-leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save();computer()},
+join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);path=[];if(!s){if(NET.resume&&!G.over){draw();NET.send({G})}else start();NET.resume=true}else draw()},
+leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save()},
 data(d){chain=chain.then(async()=>{while(busy)await nap();if(d.G){G=d.G;hist=[];path=[];draw();save()}else await play(d.m)})}});
 const KEYS=['undo','clr','draw'];
 const play0=play;play=m=>{if(NET.on&&G.turn==NET.side)NET.send({m});return play0(m)};

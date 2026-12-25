@@ -39,3 +39,12 @@ bar.innerHTML='<a href="index.html" style="color:#f4c46a;padding:6px">\u2039 Ake
 const s=bar.lastChild;['Play all',...Object.keys(AKEEM_TUNES)].forEach(n=>s.add(new Option('\u266a '+n,n)));s.value=AKEEM_TUNES[pick]?pick:'Play all';s.onchange=()=>{pick=s.value;localStorage.setItem('akeem-tune',pick)};document.body.prepend(bar)});
 window.AKEEM_TUNES=AKEEM_TUNES;window.akeemStep=akeemStep;window.akeemTest=name=>{mc=null;next=0;pick=name};
 })();
+// keep the screen on while another phone is connected (a sleeping phone drops the link)
+(()=>{const Native=window.RTCPeerConnection;if(!Native)return;const all=new Set();let lock=null,busy=false,note;
+window.RTCPeerConnection=class extends Native{constructor(...a){super(...a);all.add(this);this.addEventListener('connectionstatechange',check)}};
+async function check(){const live=[...all].some(p=>p.connectionState=='connected'||p.connectionState=='disconnected');
+if(!note&&live){note=document.createElement('p');note.style.cssText='font-size:12px;margin:6px;color:#ffd76a;text-align:center';document.body.appendChild(note)}
+if(live&&!lock&&!busy&&!document.hidden){busy=true;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}catch(e){}busy=false}
+if(!live&&lock){lock.release();lock=null}
+if(note)note.textContent=!live?'':lock?'Screen stays on while connected.':'Keep this screen on, or the link may drop.'}
+document.addEventListener('visibilitychange',check);setInterval(check,3000)})();

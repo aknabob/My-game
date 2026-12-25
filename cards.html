@@ -7,9 +7,10 @@ h1{font:700 24px Georgia,serif;margin:4px;color:#ffd76a}.row{display:flex;flex-w
 .back{background:var(--b,#9b1c31);color:#ffd76a;font:italic 700 11px Georgia,serif;box-shadow:inset 0 0 0 3px var(--b,#9b1c31),inset 0 0 0 4px #ffd76a}.no{opacity:.5}.sel{outline:3px solid #ffd76a}
 button,select{font:inherit;border:0;border-radius:8px;padding:8px 10px;background:#fff;color:#222}details{margin:10px 0}
 .qr{background:#fff;padding:12px}input#code{font:inherit;border:0;border-radius:8px;padding:8px}
+#tally{margin:6px 0;font-size:13px}#tally button{font-size:12px;padding:4px 8px}
 </style><script src="music.js"></script><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script></head><body><h1>Akeem’s Cards</h1>
 <div class="row"><select id="game" aria-label="Game"><option>Eléwénjewé</option><option>Crazy Eights</option><option>Rummy</option><option>Whist</option><option>War</option></select><button id="new">New game</button></div>
-<div id="opp" class="row"></div><div id="mid" class="row"></div><p id="msg" aria-live="polite"></p><div id="act" class="row"></div><div id="me" class="row"></div>
+<div id="opp" class="row"></div><div id="mid" class="row"></div><div id="tally"></div><p id="msg" aria-live="polite"></p><div id="act" class="row"></div><div id="me" class="row"></div>
 <details id="phones"><summary>Play on 2–4 phones</summary><p>Creator picks the game and number of players first.</p><p><button id="make">Create code</button></p><p><input id="code" inputmode="numeric" maxlength="5" size="8" placeholder="Code"> <button id="join">Join</button></p><p>Hotspot, no internet:</p><p><button id="qr">Add a phone by QR</button> <button id="scan">Scan to join</button></p><div id="area"></div><p id="net" aria-live="polite"></p></details>
 <details><summary>Settings and rules</summary><div class="row"><label>Players <select id="n"><option>2</option><option>3</option><option>4</option></select></label><label>Table <select id="tb"><option value="#0f4d2e">Green</option><option value="#12315c">Blue</option><option value="#4a0f1c">Wine</option><option value="#111418">Black</option></select></label><label>Back <select id="bk"><option value="#9b1c31">Red</option><option value="#14529c">Blue</option><option value="#5b2a86">Purple</option><option value="#222">Black</option></select></label></div><label><input type="checkbox" id="yr"> Yorùbá rules (Eléwénjewé)</label><label><input type="checkbox" id="mus" checked> Music</label><label><input type="checkbox" id="snd" checked> Sounds</label><p id="rules"></p></details>
 <script>
@@ -30,13 +31,13 @@ function scoopPlay(p,i,mask){const c=G.h[p].splice(i,1)[0],got=G.table.filter((x
   const t=match.total,top=Math.max(...t),w=t.map((x,k)=>x==top?who(k):'').filter(Boolean).join(' & ');
   end(match.round<4?`Round ${match.round} of 4 over: ${G.got.map((x,k)=>who(k)+' '+x).join(', ')}. Tap New game for the next round.`:`Final: ${t.map((x,k)=>who(k)+' '+x).join(', ')}. ${w} won! 🏆`)}}draw()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const sort=h=>h.sort((a,b)=>a.s-b.s||a.r-b.r),who=p=>'{'+p+'}',human=p=>p==0||links.some(l=>l.seat==p)||!!(guest&&G.humans.includes(p)),label=p=>p==me?'You':(human(p)?'Player ':'Computer ')+(p+1),words=t=>t.replace(/\{(\d)\}/g,(m,p)=>label(+p)),nm=c=>RK(c.r)+SU[c.s],last=a=>a[a.length-1];
+const sort=h=>h.sort((a,b)=>a.s-b.s||a.r-b.r),who=p=>'{'+p+'}',human=p=>p==0||!!(window.away&&away.has(p))||links.some(l=>l.seat==p)||!!(guest&&G.humans.includes(p)),label=p=>p==me?'You':(human(p)?'Player ':'Computer ')+(p+1),words=t=>t.replace(/\{(\d)\}/g,(m,p)=>label(+p)),nm=c=>RK(c.r)+SU[c.s],last=a=>a[a.length-1];
 function card(c,fn,dim){const e=document.createElement(fn?'button':'div');e.className='card'+(c?(c.s%2?' red':''):' back')+(dim?' no':'');e.innerHTML=c?`${RK(c.r)}<br><b>${SU[c.s]}</b>`:'AKEEM';e.setAttribute('aria-label',c?nm(c):'Face-down card');if(fn)e.onclick=fn;return e}
 const button=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b};
-function start(){if(guest)return;links.filter(l=>l.seat>=cfg.Players).forEach(l=>l.close());const g=$('game').value,n=g=='War'?2:g=='Whist'?4:+$('n').value;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});shuffle(d);let table=[];if(g=='Eléwénjewé'){table=d.filter(c=>c.s==3&&[9,11,12,13].includes(c.r));table.forEach(c=>d.splice(d.indexOf(c),1))}
- const k=g=='Eléwénjewé'?4:g=='War'?26:g=='Whist'?13:g=='Rummy'?7:n>2?5:7;G={g,n,turn:0,msg:'',over:false,h:Array.from({length:n},()=>d.splice(0,k)),deck:d,pile:[],pend:0,flips:0,trick:[],won:[0,0],drawn:false,table,got:Array(n).fill(0),lastP:0};sel=[];if(g=='Eléwénjewé'){if(match.round>=4||match.round==0||match.total.length!=n)match={round:0,total:Array(n).fill(0)};G.turn=match.round%n;sort(G.h[0])}
+function start(){if(guest)return;away.clear();links.filter(l=>l.seat>=cfg.Players).forEach(l=>l.close());const g=$('game').value,n=g=='War'?2:g=='Whist'?4:+$('n').value;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});shuffle(d);let table=[];if(g=='Eléwénjewé'){table=d.filter(c=>c.s==3&&[9,11,12,13].includes(c.r));table.forEach(c=>d.splice(d.indexOf(c),1))}
+ const k=g=='Eléwénjewé'?4:g=='War'?26:g=='Whist'?13:g=='Rummy'?7:n>2?5:7;G={g,n,turn:0,msg:'',over:false,h:Array.from({length:n},()=>d.splice(0,k)),deck:d,pile:[],pend:0,flips:0,trick:[],won:[0,0],drawn:false,id:Math.random(),table,got:Array(n).fill(0),lastP:0};sel=[];if(g=='Eléwénjewé'){if(match.round>=4||match.round==0||match.total.length!=n)match={round:0,total:Array(n).fill(0)};G.turn=match.round%n;sort(G.h[0])}
  if(g=='Whist')G.trump=G.h[3][12].s;if(g=='Crazy Eights'||g=='Rummy'){G.pile=[d.pop()];G.suit=G.pile[0].s}if(g!='War')G.h.forEach(sort);draw()}
-const end=t=>{G.over=true;G.msg=t};
+const end=t=>{G.over=true;G.msg=t;if(/^Round/.test(t))return;const m=t.match(/((?:\{\d\}(?: & | and )?)+) (?:made Rummy and )?won/);let w=m?m[1].match(/\d/g).map(Number):[];if(G.g=='Eléwénjewé'&&w.length>1)w=[];G.win=w};
 function stock(){if(!G.deck.length&&G.pile.length>1)G.deck=shuffle(G.pile.splice(0,G.pile.length-1));return G.deck.pop()}
 function give(p,n){while(n--){const c=stock();if(c)G.h[p].push(c)}sort(G.h[p])}
 /* Crazy Eights */
@@ -75,10 +76,11 @@ function act(p,a){if(G.over)return;const g=G.g;if(g=='War')return a.flip?flip():
  else if(g=='Whist'){if(c&&legal(p,c))lay(p,a.i)}
  else if(c&&(!a.m||scoop(c,G.table,a.m)==a.m))scoopPlay(p,a.i,a.m|0)}
 function send(a){if(guest)guest.send(a);else act(me,a)}
+var away=new Set();
 /* phones: the creator runs the game, others join (up to 4) */
 const tell=t=>$('net').textContent=t,libs=()=>window.Peer||window.jsQR;
-function add(l){const used=links.map(x=>x.seat),seat=[1,2,3].find(p=>p<+cfg.Players&&!used.includes(p));if(!seat||guest)return l.close();l.seat=seat;links.push(l);
- l.data=a=>act(l.seat,a);l.gone=()=>{links=links.filter(x=>x!=l);tell(`Player ${seat+1} left. Computer takes over.`);sent='';draw()};tell(`Player ${seat+1} joined (${links.length+1} of ${cfg.Players}). Start a new game when all are in.`);sent='';draw();setTimeout(draw,600)}
+function add(l){const used=links.map(x=>x.seat),free=p=>p<+cfg.Players&&!used.includes(p),seat=[...away].find(free)||[1,2,3].find(free);if(!seat||guest)return l.close();l.seat=seat;away.delete(seat);links.push(l);
+ l.data=a=>act(l.seat,a);l.gone=()=>{links=links.filter(x=>x!=l);away.add(seat);tell(`Player ${seat+1} lost connection. The game waits: join again, or start a new game.`);sent='';draw()};tell(`Player ${seat+1} joined (${links.length+1} of ${cfg.Players}). Start a new game when all are in.`);sent='';draw();setTimeout(draw,600)}
 function joined(l){guest=l;links=[];l.data=d=>{G=d.G;G.humans=d.humans;me=d.me;draw()};l.gone=()=>{guest=null;me=0;tell('The game creator left.');start()};tell('Joined.');clearTimeout(draw.t)}
 function wrapPeer(c,cb){const l={send:d=>c.send(d),close:()=>c.close()};c.on('data',d=>l.data&&l.data(d));c.on('close',()=>l.gone&&l.gone());c.on('open',()=>cb(l))}
 function server(id,ready){if(!window.Peer)return tell('No internet. Use the hotspot buttons.');if(peer)peer.destroy();tell('Connecting...');peer=id?new Peer(id):new Peer();peer.on('open',ready);peer.on('error',e=>tell(e.type=='peer-unavailable'?'No game with that code.':'Could not connect. Try again.'))}
@@ -95,6 +97,10 @@ const fail=()=>tell('Hotspot link failed. Allow the camera, check the hotspot an
 $('qr').onclick=async()=>{if(guest)return;try{(await cam()).getTracks().forEach(t=>t.stop());const pc=new RTCPeerConnection({iceServers:[]});channel(pc.createDataChannel('g'),add);await local(pc);tell('Let one phone scan this, then tap Scan reply.');
  const b=document.createElement('button');b.textContent='Scan reply';b.onclick=async()=>{try{await pc.setRemoteDescription(await scan())}catch(e){fail()}};$('area').appendChild(b)}catch(e){fail()}};
 $('scan').onclick=async()=>{try{const pc=new RTCPeerConnection({iceServers:[]});pc.ondatachannel=e=>channel(e.channel,joined);await pc.setRemoteDescription(await scan());await local(pc);tell('Now the creator scans this reply.')}catch(e){fail()}};
+function tally(key,id,win,label,n){let t;try{t=JSON.parse(localStorage.getItem(key))}catch(e){}t=t||{w:[0,0,0,0,0],d:0,last:null};const put=()=>{try{localStorage.setItem(key,JSON.stringify(t))}catch(e){}};
+ if(win&&id!==t.last){t.last=id;if(win.length)win.forEach(p=>t.w[p]++);else t.d++;put()}
+ const el=document.getElementById('tally');el.textContent='Wins: '+Array.from({length:n},(_,p)=>label(p)+' '+t.w[p]).join(' · ')+' · Draws '+t.d+' ';
+ const b=document.createElement('button');b.textContent='Clear tally';b.onclick=()=>{if(b.textContent=='Clear tally')return b.textContent='Tap again to clear';t={w:[0,0,0,0,0],d:0,last:t.last};put();tally(key,id,null,label,n)};el.appendChild(b)}
 function draw(){if(!G)return;if(!guest){G.r=match.round;links.forEach(l=>l.send({G,me:l.seat,humans:[0,...links.map(x=>x.seat)]}))}
  const{g,h,over}=G,mine=!over&&G.turn==me;if(!h[me])return;$('game').value=g;$('game').disabled=$('n').disabled=$('yr').disabled=!!guest;$('new').hidden=!!guest;
  const now=[g,G.table.length,h[me].length].join();if(now!=seen){seen=now;sel=[]}$('rules').textContent=RULES[g];
@@ -113,6 +119,7 @@ function draw(){if(!G)return;if(!guest){G.r=match.round;links.forEach(l=>l.send(
   if(g=='Rummy')send({i});else if(g=='Whist')send({i});else if(c.r!=8||h[me].length==1)send({i,k:c.s});else $('act').replaceChildren(...SU.map((s,k)=>button(s,()=>send({i,k}))))},!ok)})));
  $('act').replaceChildren(...act);
  const info=g=='Eléwénjewé'?` Cards won: ${G.got.map((x,k)=>label(k)+' '+x).join(', ')}. Round ${Math.min(G.r+(over?0:1),4)} of 4.`:g=='Whist'?` Trumps ${SU[G.trump]} · Tricks: your team ${G.won[me%2]}, them ${G.won[1-me%2]}`:g=='War'?` You have ${h[me].length} cards.`:g=='Crazy Eights'?` Suit: ${SU[G.suit]}`+(G.pend?` · Pick ${G.pend} or play a 2`:''):'';
+  tally('tally-cards-'+g,G.id,G.over&&G.win?G.win:null,label,h.length);
  $('msg').textContent=words(G.msg)+info+(over||g=='War'?'':mine?(g=='Rummy'&&G.drawn?' Tap a card to discard.':' Your turn.'):' …');
  clearTimeout(T);if(!guest&&!over&&!human(G.turn))T=setTimeout(cpu,G.trick.length==4?1800:900)}
 $('new').onclick=start;$('game').onchange=start;$('n').onchange=start;$('yr').onchange=start;

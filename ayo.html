@@ -148,8 +148,8 @@ if(G){draw();computer()}else start();
 const nap=()=>new Promise(r=>setTimeout(r,100));let chain=Promise.resolve(),oldMode;
 const lock=on=>{KEYS.forEach(i=>$(i).disabled=on);document.querySelectorAll('#set select').forEach(e=>{if(/Mode|Style|First/.test(e.parentNode.textContent))e.disabled=on})};
 const NET=akeemNet('ayo',{names:['Player 1 (your row is below)','Player 2 (your row is below)'],
-join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);if(!s)start();else draw()},
-leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save();computer()},
+join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);if(!s){if(NET.resume&&!G.over){draw();NET.send({G})}else start();NET.resume=true}else draw()},
+leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save()},
 data(d){chain=chain.then(async()=>{while(busy)await nap();if(d.G){G=d.G;hist=[];draw();save()}else{busy=true;await move(d.p);busy=false}})}});
 const KEYS=['undo','clr'];
 const move0=move;move=p=>{if(NET.on&&G.turn==NET.side)NET.send({p});return move0(p)};
