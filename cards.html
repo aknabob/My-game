@@ -19,6 +19,11 @@ const RULES={'Eléwénjewé':'Play one card. It takes a card of the same rank, a
 let me=0,guest=null,links=[],peer,sent='',seen='';
 const cfg={get Players(){const g=$('game').value;return g=='War'?2:g=='Whist'?4:+$('n').value}};
 let G,T,sel=[],match={round:0,total:[]};
+const ORD=['1st','2nd','3rd','4th'];
+const after=(p,k=1)=>{while(k){p=(p+1)%G.n;if(!G.placed.includes(p))k--}return p};
+/* someone is out: keep playing until places are decided; true when the game is over */
+function goOut(p){G.placed.push(p);G.h[p]=[];G.msg+=` ${who(p)}: ${ORD[G.placed.length-1]} place.`;const left=G.h.map((h,i)=>i).filter(i=>!G.placed.includes(i));
+ if(left.length>1)return false;const all=[...G.placed,...left];end(all.map((q,i)=>`${ORD[i]} ${who(q)}`).join(', ')+' 🏆');G.win=[all[0]];return true}
 /* Eléwénjewé: largest legal capture for card c among the cards allowed by the only-mask */
 function scoop(c,t,only){const val=x=>x.r==14?1:x.r<11?x.r:0,v=val(c),sets=[];t.forEach((x,i)=>x.r==c.r&&sets.push(1<<i));
  if(v>1){const add=(i,m,sum,k)=>{if(sum==v&&k>1)sets.push(m);for(;i<t.length;i++){const w=val(t[i]);if(w&&sum+w<=v)add(i+1,m|1<<i,sum+w,k+1)}};add(0,0,0,0)}
@@ -29,13 +34,13 @@ function scoopPlay(p,i,mask){const c=G.h[p].splice(i,1)[0],got=G.table.filter((x
  const played=p;G.turn=(p+1)%G.n;
  if(G.h.every(h=>!h.length)){if(G.deck.length){G.h=G.h.map(()=>G.deck.splice(0,4));sort(G.h[0])}else{G.got[played]+=G.table.length;G.table=[];G.got.forEach((x,k)=>match.total[k]+=x);match.round++;
   const t=match.total,top=Math.max(...t),w=t.map((x,k)=>x==top?who(k):'').filter(Boolean).join(' & ');
-  end(match.round<4?`Round ${match.round} of 4 over: ${G.got.map((x,k)=>who(k)+' '+x).join(', ')}. Tap New game for the next round.`:`Final: ${t.map((x,k)=>who(k)+' '+x).join(', ')}. ${w} won! 🏆`)}}draw()}
+  end(match.round<4?`Round ${match.round} of 4 over: ${G.got.map((x,k)=>who(k)+' '+x).join(', ')}. Tap New game for the next round.`:`Final: ${t.map((x,k)=>[x,k]).sort((a,b)=>b[0]-a[0]).map(([x,k],i,l)=>ORD[l.findIndex(y=>y[0]==x)]+' '+who(k)+' '+x).join(', ')}. ${w} won! 🏆`)}}draw()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const sort=h=>h.sort((a,b)=>a.s-b.s||a.r-b.r),who=p=>'{'+p+'}',human=p=>p==0||!!(window.away&&away.has(p))||links.some(l=>l.seat==p)||!!(guest&&G.humans.includes(p)),label=p=>p==me?'You':(human(p)?'Player ':'Computer ')+(p+1),words=t=>t.replace(/\{(\d)\}/g,(m,p)=>label(+p)),nm=c=>RK(c.r)+SU[c.s],last=a=>a[a.length-1];
 function card(c,fn,dim){const e=document.createElement(fn?'button':'div');e.className='card'+(c?(c.s%2?' red':''):' back')+(dim?' no':'');e.innerHTML=c?`${RK(c.r)}<br><b>${SU[c.s]}</b>`:'AKEEM';e.setAttribute('aria-label',c?nm(c):'Face-down card');if(fn)e.onclick=fn;return e}
 const button=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b};
 function start(){if(guest)return;away.clear();links.filter(l=>l.seat>=cfg.Players).forEach(l=>l.close());const g=$('game').value,n=g=='War'?2:g=='Whist'?4:+$('n').value;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});shuffle(d);let table=[];if(g=='Eléwénjewé'){table=d.filter(c=>c.s==3&&[9,11,12,13].includes(c.r));table.forEach(c=>d.splice(d.indexOf(c),1))}
- const k=g=='Eléwénjewé'?4:g=='War'?26:g=='Whist'?13:g=='Rummy'?7:n>2?5:7;G={g,n,turn:0,msg:'',over:false,h:Array.from({length:n},()=>d.splice(0,k)),deck:d,pile:[],pend:0,flips:0,trick:[],won:[0,0],drawn:false,id:Math.random(),table,got:Array(n).fill(0),lastP:0};sel=[];if(g=='Eléwénjewé'){if(match.round>=4||match.round==0||match.total.length!=n)match={round:0,total:Array(n).fill(0)};G.turn=match.round%n;sort(G.h[0])}
+ const k=g=='Eléwénjewé'?4:g=='War'?26:g=='Whist'?13:g=='Rummy'?7:n>2?5:7;G={g,n,turn:0,msg:'',over:false,h:Array.from({length:n},()=>d.splice(0,k)),deck:d,pile:[],pend:0,flips:0,trick:[],won:[0,0],drawn:false,placed:[],id:Math.random(),table,got:Array(n).fill(0),lastP:0};sel=[];if(g=='Eléwénjewé'){if(match.round>=4||match.round==0||match.total.length!=n)match={round:0,total:Array(n).fill(0)};G.turn=match.round%n;sort(G.h[0])}
  if(g=='Whist')G.trump=G.h[3][12].s;if(g=='Crazy Eights'||g=='Rummy'){G.pile=[d.pop()];G.suit=G.pile[0].s}if(g!='War')G.h.forEach(sort);draw()}
 const end=t=>{G.over=true;G.msg=t;if(/^Round/.test(t))return;const m=t.match(/((?:\{\d\}(?: & | and )?)+) (?:made Rummy and )?won/);let w=m?m[1].match(/\d/g).map(Number):[];if(G.g=='Eléwénjewé'&&w.length>1)w=[];G.win=w};
 function stock(){if(!G.deck.length&&G.pile.length>1)G.deck=shuffle(G.pile.splice(0,G.pile.length-1));return G.deck.pop()}
@@ -43,8 +48,8 @@ function give(p,n){while(n--){const c=stock();if(c)G.h[p].push(c)}sort(G.h[p])}
 /* Crazy Eights */
 const fits=c=>G.pend?c.r==2:c.r==8||c.s==G.suit||c.r==last(G.pile).r;
 function eight(p,i,suit){const c=G.h[p].splice(i,1)[0];G.pile.push(c);G.suit=c.r==8?suit:c.s;G.msg=`${who(p)} played ${nm(c)}.`+(c.r==8?` Suit: ${SU[suit]}`:'');if(c.r==2)G.pend+=2;
- if(!G.h[p].length)end(`${who(p)} won! 🏆`);else{if(G.h[p].length==1)G.msg+=' Last card!';G.turn=(p+(c.r==11?2:1))%G.n}draw()}
-function pickUp(p){const k=G.pend||1;G.pend=0;give(p,k);G.msg=`${who(p)} picked ${k}.`;G.turn=(p+1)%G.n;draw()}
+ if(!G.h[p].length){if(!goOut(p))G.turn=after(p,c.r==11&&G.n-G.placed.length>1?2:1)}else{if(G.h[p].length==1)G.msg+=' Last card!';G.turn=after(p,c.r==11?2:1)}draw()}
+function pickUp(p){const k=G.pend||1;G.pend=0;give(p,k);G.msg=`${who(p)} picked ${k}.`;G.turn=after(p);draw()}
 /* Rummy: most cards that fit into sets and runs */
 function melded(h){const M=[];for(let m=1;m<1<<h.length;m++){const c=h.filter((x,i)=>m>>i&1);if(c.length<3)continue;const set=c.every(x=>x.r==c[0].r);
  const run=c.every(x=>x.s==c[0].s)&&[0,1].some(low=>{const v=c.map(x=>low&&x.r==14?1:x.r).sort((a,b)=>a-b);return v.every((x,i)=>!i||x==v[i-1]+1)});if(set||run)M.push([m,c.length])}
@@ -52,7 +57,7 @@ function melded(h){const M=[];for(let m=1;m<1<<h.length;m++){const c=h.filter((x
 const near=(h,c)=>h.filter(x=>x!==c&&(x.r==c.r||x.s==c.s&&Math.abs(x.r-c.r)<3)).length;
 const spare=h=>h.map((c,i)=>[melded(h.filter((x,k)=>k!=i))*10-near(h,c),i]).sort((a,b)=>b[0]-a[0])[0][1];
 function take(p,fromPile){const c=fromPile?G.pile.pop():stock();if(c)G.h[p].push(c);sort(G.h[p]);G.drawn=true;G.msg=`${who(p)} took a card.`;draw()}
-function drop(p,i){const c=G.h[p].splice(i,1)[0];G.pile.push(c);G.drawn=false;G.msg=`${who(p)} discarded ${nm(c)}.`;if(melded(G.h[p])==G.h[p].length)end(`${who(p)} made Rummy and won! 🏆`);else G.turn=(p+1)%G.n;draw()}
+function drop(p,i){const c=G.h[p].splice(i,1)[0];G.pile.push(c);G.drawn=false;G.msg=`${who(p)} discarded ${nm(c)}.`;if(melded(G.h[p])==G.h[p].length){G.msg+=' Rummy!';if(!goOut(p))G.turn=after(p)}else G.turn=after(p);draw()}
 /* Whist */
 const power=c=>c.r+(c.s==G.trump?200:c.s==G.trick[0].c.s?100:0);
 const best=()=>G.trick.reduce((a,b)=>power(b.c)>power(a.c)?b:a);

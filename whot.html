@@ -34,19 +34,25 @@ const top_=()=>G.pile[G.pile.length-1];
 function ok(c){const t=top_();if(G.pend)return G.defend&&c.n==G.pend.n;if(c.n==20)return true;return t.n==20?c.s==G.want:c.s==t.s||c.n==t.n}
 function start(){if(guest)return;away.clear();const d=[],N_=+cfg.Players;N.forEach((a,s)=>a.forEach(n=>d.push({s,n})));for(let i=0;i<5;i++)d.push({s:-1,n:20});
  for(let i=d.length-1;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
- G={h:Array.from({length:N_},()=>d.splice(0,N_>2?5:6)),turn:0,pend:null,over:false,note:[],defend:cfg['Defend pick cards']=='Yes',round:Math.random(),add:cfg['Defended pick']=='Add up',recycle:cfg['Finished market']=='Return played cards',calls:cfg['Last card call']=='You must call'};armed=false;const k=d.findIndex(c=>![1,2,5,8,14,20].includes(c.n));G.pile=d.splice(k,1);G.deck=d;$('pick').innerHTML='';draw()}
+ G={h:Array.from({length:N_},()=>d.splice(0,N_>2?5:6)),turn:0,pend:null,over:false,note:[],defend:cfg['Defend pick cards']=='Yes',placed:[],round:Math.random(),add:cfg['Defended pick']=='Add up',recycle:cfg['Finished market']=='Return played cards',calls:cfg['Last card call']=='You must call'};armed=false;const k=d.findIndex(c=>![1,2,5,8,14,20].includes(c.n));G.pile=d.splice(k,1);G.deck=d;$('pick').innerHTML='';draw()}
 /* note = [seat or -1, text] pairs, so each phone reads its own "You" */
 const say=(p,t)=>G.note.push([p,t]);
+const ORD=['1st','2nd','3rd','4th'];
+/* k-th next player who is still in */
+function after(p,k=1){const n=G.h.length;while(k){p=(p+1)%n;if(!G.placed.includes(p))k--}return p}
+function ranking(order){G.over=true;G.winner=order[0];order.forEach((p,i)=>say(p,`: ${ORD[i]}${i?'':' 🏆'}.`))}
 function finish(w){G.over=true;G.winner=w;say(w,w<0?'Draw.':'won! 🏆')}
-function count(){const v=G.h.map(h=>h.reduce((a,c)=>a+(c.s==4?c.n*2:c.n),0)),low=Math.min(...v);say(-1,'Market finished.');v.forEach((x,p)=>say(p,`: ${x}.`));finish(v.filter(x=>x==low).length>1?-1:v.indexOf(low))}
+function count(){const v=G.h.map(h=>h.reduce((a,c)=>a+(c.s==4?c.n*2:c.n),0)),low=Math.min(...v);say(-1,'Market finished.');v.forEach((x,p)=>G.placed.includes(p)||say(p,`: ${x} points.`));const left=v.map((x,p)=>p).filter(p=>!G.placed.includes(p)).sort((a,b)=>v[a]-v[b]);
+ if(!G.placed.length&&v.filter(x=>x==low).length>1)return finish(-1);ranking([...G.placed,...left])}
 function take(p,n){while(n--&&!G.over){if(!G.deck.length){if(!G.recycle||G.pile.length<2)return count();const d=G.pile.splice(0,G.pile.length-1);for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}G.deck=d;say(-1,'Played cards went back to the market.')}G.h[p].push(G.deck.pop())}}
-function market(p){const n=G.pend?G.pend.total:1;G.pend=null;G.note=[];say(p,`picked ${n}.`);G.turn=(p+1)%G.h.length;take(p,n);draw()}
-function play(p,i,shape,called){const n=G.h.length,c=G.h[p].splice(i,1)[0];G.pile.push(c);G.note=[];say(p,`played ${c.n==20?'Whot':S[c.s]+' '+c.n}.`);let next=(p+1)%n;
- if(!G.h[p].length){G.over=true;G.winner=p;say(p,': “Check up!” 🏆');return draw()}
- const late=G.h[p].length==1&&G.calls&&human(p)&&!called;if(G.h[p].length==1&&!late)say(p,': “Last card!”');
+function market(p){const n=G.pend?G.pend.total:1;G.pend=null;G.note=[];say(p,`picked ${n}.`);G.turn=after(p);take(p,n);draw()}
+function play(p,i,shape,called){const n=G.h.length,c=G.h[p].splice(i,1)[0];G.pile.push(c);G.note=[];say(p,`played ${c.n==20?'Whot':S[c.s]+' '+c.n}.`);let next=after(p);
+ const done=!G.h[p].length;if(done){G.placed.push(p);say(p,`: “Check up!” ${ORD[G.placed.length-1]} place.`);
+  const left=G.h.map((h,i)=>i).filter(i=>!G.placed.includes(i));if(left.length<2){ranking([...G.placed,...left]);return draw()}}
+ const late=!done&&G.h[p].length==1&&G.calls&&human(p)&&!called;if(G.h[p].length==1&&!late)say(p,': “Last card!”');
  if(c.n==20){G.want=shape;say(-1,`Called ${S[shape]}.`)}
- if(c.n==1){next=p;say(-1,'Hold on!')}if(c.n==8){next=(p+2)%n;say(-1,'Suspension!')}
- if(c.n==14){next=p;say(-1,'General market!');for(let k=1;k<n;k++)take((p+k)%n,1)}
+ if(c.n==1){next=done?next:p;say(-1,'Hold on!')}if(c.n==8){next=done&&n-G.placed.length<3?after(p):after(p,2);say(-1,'Suspension!')}
+ if(c.n==14){next=done?next:p;say(-1,'General market!');for(let k=1;k<n;k++){const q=(p+k)%n;if(!G.placed.includes(q))take(q,1)}}
  if(c.n==2||c.n==5){G.pend={n:c.n,total:(G.add&&G.pend?G.pend.total:0)+(c.n==2?2:3)};say(-1,`Pick ${G.pend.total}!`)}
  if(late){if(next===p)say(p,': “Last card!”');else{say(p,': no “Last card” call, pick 2.');take(p,2)}}G.turn=next;draw()}
 function act(p,a){if(G.over||G.turn!=p)return;if(a.pick)return market(p);const c=G.h[p][a.i];if(c&&ok(c))play(p,a.i,a.k|0,a.call)}
@@ -67,7 +73,7 @@ function draw(){const s=document.body.style;s.setProperty('--t',OPT.Table[cfg.Ta
  const m=back('button');m.setAttribute('aria-label','Pick from market');m.onclick=()=>move({pick:1});$('mid').replaceChildren(card(top_()),m);
  const mine=G.turn==me&&!G.over;
  $('me').replaceChildren(...G.h[me].map((c,i)=>{const e=card(c,'button');if(!mine||!ok(c))e.classList.add('no');
-  e.onclick=()=>{if(!mine||!ok(c))return;if(c.n!=20||G.h[me].length==1)return move({i});$('pick').innerHTML='';
+  e.onclick=()=>{if(!mine||!ok(c))return;if(c.n!=20||(G.h[me].length==1&&G.h.length-G.placed.length<=2))return move({i});$('pick').innerHTML='';
    S.forEach((t,k)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>move({i,k});$('pick').appendChild(b)})};return e}));
  const cb=$('call');cb.hidden=!(mine&&G.calls&&G.h[me].length==2);cb.textContent=armed?'“Last card” ✓ now play':'Say “Last card”';cb.onclick=()=>{armed=!armed;beep(990);draw()};
  const t=top_();$('msg').textContent=G.note.map(([p,x])=>(p<0?'':name(p)+(x[0]==':'?'':' '))+x).join(' ')+' '+(G.over?'':!mine?`${name(G.turn)} to play…`:G.pend?'Defend or tap the market.':(t.n==20?`Play ${S[G.want]}.`:'Your turn: play or tap the market.'));

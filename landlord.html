@@ -89,13 +89,14 @@ const used=hotel=>Object.values(G.hs).reduce((a,h)=>a+(hotel?h==5:h<5?h:0),0);
 const worth=p=>Math.round(G.p[p].cash+B.reduce((a,s,i)=>a+(G.own[i]===p?(G.mort[i]?s.p/2:s.p)+(G.hs[i]||0)*s.p/2:0),0)-(G.p[p].loan||0));
 function start(){if(guest)return;away.clear();const n=+$('n').value;G={p:Array.from({length:n},()=>({at:0,cash:+$('cash').value,jail:0,out:false})),own:{},hs:{},mort:{},turn:0,phase:'roll',msg:'Roll to begin.',dice:'',dbl:0,offer:null,cpu:$('mode').value=='vs Computer',id:Math.random()};draw()}
 const say=t=>G.msg+=' '+t;
-function finish(){const w=G.p.map((x,i)=>i).filter(i=>!G.p[i].out).sort((a,b)=>worth(b)-worth(a))[0];G.phase='over';G.offer=null;const top=G.p.map((x,i)=>i).filter(i=>!G.p[i].out&&worth(i)===worth(w));G.win=top.length>1?[]:[w];G.msg=`${name(w)} wins with ₦${worth(w)}! 🏆`}
+function finish(){const w=G.p.map((x,i)=>i).filter(i=>!G.p[i].out).sort((a,b)=>worth(b)-worth(a))[0];G.phase='over';G.offer=null;const top=G.p.map((x,i)=>i).filter(i=>!G.p[i].out&&worth(i)===worth(w));G.win=top.length>1?[]:[w];const order=[...G.p.map((x,i)=>i).filter(i=>!G.p[i].out).sort((a,b)=>worth(b)-worth(a)),...(G.outs||[]).slice().reverse()];
+ G.msg=order.map((i,k)=>`${['1st','2nd','3rd','4th'][k]} ${name(i)}${G.p[i].out?'':' ₦'+worth(i)}`).join(', ')+' 🏆'}
 function pay(amt,to){const p=P(),t=G.turn;p.cash-=amt;
  if(p.cash<0){const l=Math.min(Math.ceil(-p.cash/100)*100,LIMIT-(p.loan||0));if(l>0){p.cash+=l;p.loan=(p.loan||0)+l;say(`Borrowed ₦${l} from the bank.`)}}const own=()=>B.map((s,i)=>i).filter(i=>G.own[i]===t);
  for(const i of own())if(p.cash<0&&G.hs[i]){p.cash+=G.hs[i]*B[i].p/4;G.hs[i]=0;say('Houses sold.')}
  for(const i of own())if(p.cash<0&&!G.mort[i]){p.cash+=B[i].p/2;G.mort[i]=1;say(B[i].n+' mortgaged.')}
  if(to!==undefined)G.p[to].cash+=amt+Math.min(0,p.cash);
- if(p.cash<0){p.out=true;p.cash=0;p.loan=0;own().forEach(i=>{delete G.own[i];delete G.mort[i]});say(name(t)+' is out.');if(G.p.filter(x=>!x.out).length<2)finish()}}
+ if(p.cash<0){p.out=true;p.cash=0;(G.outs||(G.outs=[])).push(t);p.loan=0;own().forEach(i=>{delete G.own[i];delete G.mort[i]});say(name(t)+' is out.');if(G.p.filter(x=>!x.out).length<2)finish()}}
 function toJail(){const p=P();p.at=10;p.jail=1;G.dbl=0;say('Stuck in Go-slow!')}
 function land(){const p=P(),s=B[p.at],o=G.own[p.at];say(`Landed on ${s.n}.`);
  if(s.p){if(o===undefined)G.phase='buy';else if(o!==G.turn&&rent(p.at)){const r=rent(p.at);say(`Paid ₦${r} rent to ${name(o)}.`);pay(r,o)}}
