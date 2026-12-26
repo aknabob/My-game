@@ -235,4 +235,21 @@ $('scan').onclick=async()=>{try{const pc=new RTCPeerConnection({iceServers:[]});
 $('new').onclick=start;$('end').onclick=()=>{if(!guest&&G.phase!='over'){finish();draw()}};
 addEventListener('DOMContentLoaded',()=>{$('phones').hidden=!libs();if('serviceWorker' in navigator&&window.akeemStep)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{G=JSON.parse(localStorage.getItem('landlord3'))}catch(e){}if(G&&G.p){$('n').value=G.p.length;draw()}else start()});
-</script><div id="modal" hidden><div></div></div></body></html>
+</script><div id="modal" hidden><div></div></div><style>
+html,body{height:100%;overflow:hidden}body{box-sizing:border-box;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;gap:3px;margin:0;padding:3px 3px calc(3px + env(safe-area-inset-bottom,0px))}h1{display:none}
+#players{margin:0;gap:4px;flex:none}.pl{font-size:11px;padding:2px 5px}#wrap{flex:1;min-height:0;overflow:hidden}#board{height:100%;width:100%;grid-template:repeat(15,minmax(0,1fr))/repeat(7,minmax(0,1fr))}
+.c,button.c{min-height:0}.c em{font-size:min(22px,2.7vh);line-height:1.1}#mid{overflow:hidden;gap:4px}#pic b{font-size:min(52px,6.5vh)}#msg{height:auto;max-height:4.4em}
+#tabs{display:flex;gap:6px;flex:none}#tabs button{flex:1;font-weight:700}
+.sheet{position:fixed;z-index:10;box-sizing:border-box;background:#17323a;border:2px solid #ffd76a;border-radius:12px;overflow-y:auto;overflow-x:hidden;padding:6px;font-size:12px}.sheet[hidden]{display:none}#log{height:auto;max-height:none}.sheet select,.sheet input[type=number]{max-width:100%}.sheet button,.sheet select{font-size:12px;padding:6px 8px}#tabs button[aria-expanded=true]{background:#ffd76a}
+</style><script>
+addEventListener('DOMContentLoaded',()=>{const make=(label)=>{const s=document.createElement('div');s.className='sheet';s.hidden=true;const x=document.createElement('button');x.textContent='▾ Fold';x.onclick=()=>fold();s.appendChild(x);s.label=label;return s};
+ const hist=make('History'),man=make('My property'),set=make('Settings'),$=i=>document.getElementById(i);
+ const sheets=[],fold=open=>{const m=$('mid').getBoundingClientRect();sheets.forEach(([s,b])=>{const on=s===open&&s.hidden;s.hidden=!on;b.setAttribute('aria-expanded',on);if(on){Object.assign(s.style,{left:m.left+'px',top:m.top+'px',width:m.width+'px',height:m.height+'px'});s.scrollTop=0}})};
+ addEventListener('resize',()=>fold());
+ const keep=[$('players'),$('wrap'),$('modal')],h2=document.querySelector('h2');
+ hist.append($('tally'),h2,$('log'));man.append($('bank'),$('build'),$('trade'));
+ [...document.body.children].forEach(e=>{if(!keep.includes(e)&&!['SCRIPT','STYLE','H1'].includes(e.tagName))set.appendChild(e)});
+ const tabs=document.createElement('div');tabs.id='tabs';[hist,man,set].forEach(s=>{const b=document.createElement('button');b.textContent=s.label;b.onclick=()=>fold(s);b.setAttribute('aria-expanded',false);sheets.push([s,b]);tabs.appendChild(b)});
+ document.body.append(tabs,hist,man,set);$('new').addEventListener('click',()=>fold());$('offer').addEventListener('click',()=>fold())});
+</script>
+</body></html>
