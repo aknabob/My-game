@@ -192,7 +192,7 @@ function draw(){if(!G)return;
  tally('tally-land',G.id,G.phase=='over'&&G.win?G.win:null,name,G.p.length);dice();$('msg').textContent=G.msg;const a=[],who=actor(),my=mine(who)&&G.phase!='over'&&G.phase!='move';
  if(my){const t='P'+(who+1);if(G.offer)a.push(btn(t+' Accept',()=>send({a:'yes'})),btn('Refuse',()=>send({a:'no'})));
   else if(G.phase=='auction'){$('msg').textContent+=` Bid for ${B[G.auc.i].n}: ₦${G.auc.bid}`;a.push(btn(t+' +₦10',()=>send({a:'bid',n:10})),btn('+₦50',()=>send({a:'bid',n:50})),btn('Pass',()=>send({a:'pass'})))}
-  else{if(G.phase=='roll'){a.push(btn(t+' Roll',()=>send({a:'roll'})));if(P().jail){a.push(btn('Pay ₦50',()=>ask('Pay ₦50 to leave Go-slow?',()=>send({a:'fine'}))));if(P().pass)a.push(btn('Use free pass',()=>ask('Use one free pass?',()=>send({a:'usepass'}))))}}if(G.phase=='buy'){if(P().cash>=B[P().at].p)a.push(btn(`Buy ₦${B[P().at].p}`,()=>ask(`Buy ${B[P().at].n} for ₦${B[P().at].p}?`,()=>send({a:'buy'}))));a.push(btn('Auction',()=>ask(`Put ${B[P().at].n} up for auction?`,()=>send({a:'auction'}))))}if(G.phase=='done')a.push(btn('End turn',()=>send({a:'end'})))}}
+  else{if(G.phase=='roll'){a.push(btn(t+' Roll',()=>send({a:'roll'})));if(P().jail){a.push(btn('Pay ₦50',()=>ask('Pay ₦50 to leave Go-slow?',()=>send({a:'fine'}))));if(P().pass)a.push(btn('Use free pass',()=>ask('Use one free pass?',()=>send({a:'usepass'}))))}}if(G.phase=='buy'){if(P().cash>=B[P().at].p)a.push(btn(`Buy ₦${B[P().at].p}`,()=>ask(`Buy ${B[P().at].n} for ₦${B[P().at].p}?`,()=>send({a:'buy'}))));a.push(btn('Auction',()=>ask(`Put ${B[P().at].n} up for auction?`,()=>send({a:'auction'}))))}}}
  $('act').replaceChildren(...a);
  const own=my&&!G.offer&&G.phase!='auction',m=[];
  if(own)B.forEach((s,i)=>{if(canBuild(i))m.push(btn(`Build ${s.n} ₦${s.p/2}`,()=>ask(`Build on ${s.n} for ₦${s.p/2}?`,()=>send({a:'build',i}))));if(canSell(i))m.push(btn(`Sell building ${s.n} +₦${s.p/4}`,()=>ask(`Sell one building on ${s.n} for ₦${s.p/4}?`,()=>send({a:'sell',i}))));if(canMort(i))m.push(btn(`Mortgage ${s.n} +₦${s.p/2}`,()=>ask(`Mortgage ${s.n} for ₦${s.p/2}? It earns no rent until redeemed.`,()=>send({a:'mort',i}))));if(G.own[i]===who&&G.mort[i])m.push(btn(`Redeem ${s.n} ₦${redeem(i)}`,()=>ask(`Redeem ${s.n} for ₦${redeem(i)}?`,()=>send({a:'unmort',i}))))});
@@ -204,7 +204,7 @@ function draw(){if(!G)return;
  const now=G.p.map(p=>p.at).join();if(now!=pos&&$('snd').checked)tone(440,.1,.2);pos=now;
  $('new').hidden=$('end').hidden=!!guest;
  try{if(!guest&&G.phase!='move')localStorage.setItem('landlord3',JSON.stringify(G))}catch(e){}
- clearTimeout(draw.t);if(!guest&&!human(who)&&G.phase!='over'&&G.phase!='move')draw.t=setTimeout(cpu,+$('pace').value)}
+ clearTimeout(draw.t);if(!guest&&G.phase!='over'&&G.phase!='move'){if(!human(who))draw.t=setTimeout(cpu,+$('pace').value);else if(G.phase=='done'&&!G.offer){const g=G;draw.t=setTimeout(()=>{if(G===g&&G.phase=='done'&&!G.offer){$('modal').hidden=true;next()}},1800)}}}
 function fill(){const who=actor(),opt=(el,list)=>el.replaceChildren(...list.map(([t,v])=>new Option(t,v)));
  opt($('to'),G.p.map((p,k)=>[name(k),k]).filter(([,k])=>k!=who&&!G.p[k].out));
  const towns=o=>[['No town',-1],...B.map((s,i)=>[s.n,i]).filter(([,i])=>canTrade(o,i))];
