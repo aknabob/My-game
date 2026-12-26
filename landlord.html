@@ -17,10 +17,10 @@ h2{font-size:14px;margin:8px 0 4px;color:#ffd76a}#log{height:150px;overflow-y:au
 #wrap{overflow-x:auto;width:100%}#board{margin:0 auto}body.big .c{font-size:10px}body.big .c em{font-size:30px}body.big .c i{height:7px}body.big .c s{font-size:9px}body.big #mid{justify-content:flex-start;align-items:center;overflow-x:hidden}body.big #mid>*{box-sizing:border-box;width:calc(100vw - 20px);max-width:100%}body.big #act{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#0b1d22ee;z-index:5}body.big #act:empty{display:none}body.big{padding-bottom:70px}#modal{position:fixed;inset:0;background:#000a;z-index:20;display:grid;place-items:center;padding:16px}#modal[hidden]{display:none}#modal>div{background:#17323a;border:2px solid #ffd76a;border-radius:14px;padding:12px;max-width:320px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#modal p{width:100%;margin:0}#modal input{width:100px}
 body{padding-bottom:8px}#board{grid-template:repeat(15,var(--rh))/repeat(7,minmax(0,1fr));--rh:clamp(42px,calc((100vh - 150px)/15),58px);aspect-ratio:auto;width:100%;max-width:520px;gap:2px}#mid{grid-area:2/2/15/7;justify-content:center}.c,button.c{font-size:9px}.c em{font-size:22px}.c i{height:6px}.c s{font-size:8px}#pic b{font-size:56px}
 #tally{margin:6px 0;font-size:13px}#tally button{font-size:12px;padding:4px 8px}
-</style><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="music.js"></script></head><body><h1>Akeem’s Landlord</h1><div id="players" class="row"></div><div id="tally"></div><div id="wrap"><div id="board"><div id="mid"><div id="pic"></div><div id="dice" style="font-size:34px"></div><div id="msg" aria-live="polite"></div><div id="act" class="row"></div></div></div></div><div id="bank" class="row"></div><h2>What happened (newest first)</h2><div id="log"></div><div id="build" class="row"></div><details id="trade" hidden><summary>Trade and gifts</summary><div class="row"><label>With <select id="to"></select></label><label>I give <select id="give"></select></label><label>I get <select id="get"></select></label><label>Money I add <input id="money" type="number" inputmode="numeric" onfocus="this.select()" value="0" step="10" style="width:80px"></label><button id="offer">Send offer</button><button id="gift">Send as gift</button></div><p>A minus amount asks them for money. A gift uses “I give” and “Money I add”, and needs no reply. Towns with houses can’t be traded.</p></details>
+</style><script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script><script src="music.js"></script></head><body><h1>Akeem’s Landlord</h1><div id="players" class="row"></div><div id="tally"></div><div id="wrap"><div id="board"><div id="mid"><div id="pic"></div><div id="dice" style="font-size:34px"></div><div id="msg" aria-live="polite"></div><div id="act" class="row"></div></div></div></div><div id="bank" class="row" hidden><div id="loaninfo" style="width:100%"></div><input id="amount" type="number" inputmode="numeric" min="1" placeholder="Amount ₦" aria-label="Bank amount" style="width:110px"><button id="borrow">Borrow</button><button id="repay">Repay</button></div><h2>What happened (newest first)</h2><div id="log"></div><div id="build" class="row"></div><details id="trade" hidden><summary>Trade and gifts</summary><div class="row"><label>With <select id="to"></select></label><label>I give <select id="give"></select></label><label>I get <select id="get"></select></label><label>Money I add <input id="money" type="number" inputmode="numeric" onfocus="this.select()" value="0" step="10" style="width:80px"></label><button id="offer">Send offer</button><button id="gift">Send as gift</button></div><p>A minus amount asks them for money. A gift uses “I give” and “Money I add”, and needs no reply. Towns with houses can’t be traded.</p></details>
 <div class="row"><select id="n" aria-label="Players"><option>2</option><option>3</option><option>4</option></select><label>Start money <select id="cash"><option>500</option><option>1000</option><option selected>1500</option><option>2000</option><option>3000</option></select></label><select id="mode" aria-label="Mode"><option>vs Computer</option><option>Pass the phone</option></select><button id="new">New game</button><button id="end">End and count</button></div>
 <div class="row" id="cols">Player colours: </div>
-<div class="row"><label>Trap square <select id="jm"><option value="0">Go-slow</option><option value="1">Jail</option></select></label><label>Computer speed <select id="pace"><option value="4500">Slow</option><option value="2800" selected>Normal</option><option value="1100">Fast</option></select></label><label><input type="checkbox" id="snd" checked> Sounds</label><label><input type="checkbox" id="mus" checked> Music</label></div>
+<div class="row"><label>Trap square <select id="jm"><option value="0">Go-slow</option><option value="1">Jail</option></select></label><label>Computer level <select id="lv"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label><label>Computer speed <select id="pace"><option value="4500">Slow</option><option value="2800" selected>Normal</option><option value="1100">Fast</option></select></label><label><input type="checkbox" id="snd" checked> Sounds</label><label><input type="checkbox" id="mus" checked> Music</label></div>
 <details id="phones" hidden><summary>Play on separate phones</summary><p>Creator picks players and money, then:</p><p><button id="make">Create code</button></p><p><input id="code" inputmode="numeric" maxlength="5" size="8" placeholder="Code"> <button id="join">Join</button></p><p>Hotspot, no internet:</p><p><button id="qr">Add a phone by QR</button> <button id="scan">Scan to join</button></p><div id="area"></div><p id="net" aria-live="polite"></p></details>
 <details><summary>Rules</summary><p>Jail setting: a player in jail collects no rent, and is freed after missing three turns, or sooner with ₦50, a pass or doubles. Pass Start: ₦200. Buy towns; others pay you rent. Own all three of a colour to double rent and build evenly: up to 4 houses, then a hotel. Rent grows with more motor parks and both utilities. Luck and Town Purse cards can move, pay or fine you. Doubles roll again; three doubles send you to Go-slow. Leave Go-slow with doubles, ₦50, or after 3 tries. Skip buying and the town is auctioned. Mortgaged towns earn no rent; redeem at 10% extra. If you can’t pay, houses are sold and towns mortgaged; if still short, you’re out.</p></details>
 <script>
@@ -87,11 +87,11 @@ const count=(o,t)=>B.filter((x,k)=>x.t==t&&G.own[k]===o).length;
 function rent(i){const s=B[i],o=G.own[i];if(G.mort[i])return 0;if(s.t=='park')return[0,30,60,120,220][count(o,'park')];if(s.t=='util')return(G.sum||7)*(count(o,'util')>1?12:5);const h=G.hs[i]||0,base=Math.round(s.p*.08);return h?base*[1,5,14,30,42,55][h]:base*(full(o,s.g)?2:1)}
 const used=hotel=>Object.values(G.hs).reduce((a,h)=>a+(hotel?h==5:h<5?h:0),0);
 const worth=p=>Math.round(G.p[p].cash+B.reduce((a,s,i)=>a+(G.own[i]===p?(G.mort[i]?s.p/2:s.p)+(G.hs[i]||0)*s.p/2:0),0)-(G.p[p].loan||0));
-function start(){if(guest)return;away.clear();const n=+$('n').value;G={p:Array.from({length:n},()=>({at:0,cash:+$('cash').value,jail:0,out:false})),own:{},hs:{},mort:{},turn:0,phase:'roll',msg:'Roll to begin.',dice:'',dbl:0,offer:null,cpu:$('mode').value=='vs Computer',jm:$('jm').value=='1',id:Math.random()};draw()}
+function start(){if(guest)return;away.clear();const n=+$('n').value;G={p:Array.from({length:n},()=>({at:0,cash:+$('cash').value,jail:0,out:false})),own:{},hs:{},mort:{},turn:0,phase:'roll',msg:'Roll to begin.',dice:'',dbl:0,offer:null,cpu:$('mode').value=='vs Computer',jm:$('jm').value=='1',lv:$('lv').value,id:Math.random(),owe:null};draw()}
 const J=t=>G.jm?t.replace(/Go-slow/g,'Jail'):t,say=t=>G.msg+=' '+J(t);
 function finish(){const w=G.p.map((x,i)=>i).filter(i=>!G.p[i].out).sort((a,b)=>worth(b)-worth(a))[0];G.phase='over';G.offer=null;const top=G.p.map((x,i)=>i).filter(i=>!G.p[i].out&&worth(i)===worth(w));G.win=top.length>1?[]:[w];const order=[...G.p.map((x,i)=>i).filter(i=>!G.p[i].out).sort((a,b)=>worth(b)-worth(a)),...(G.outs||[]).slice().reverse()];
  G.msg=order.map((i,k)=>`${['1st','2nd','3rd','4th'][k]} ${name(i)}${G.p[i].out?'':' ₦'+worth(i)}`).join(', ')+' 🏆'}
-function pay(amt,to){const p=P(),t=G.turn;p.cash-=amt;
+function pay(amt,to){const p=P(),t=G.turn;if(human(t)&&p.cash-amt<0){const have=Math.max(0,p.cash);p.cash-=amt;if(to!==undefined)G.p[to].cash+=have;(G.owe||(G.owe=[])).push({to,rest:amt-have});say('Not enough cash: sell, mortgage or borrow to pay.');return}p.cash-=amt;
  if(p.cash<0){const l=Math.min(Math.ceil(-p.cash/100)*100,LIMIT-(p.loan||0));if(l>0){p.cash+=l;p.loan=(p.loan||0)+l;say(`Borrowed ₦${l} from the bank.`)}}const own=()=>B.map((s,i)=>i).filter(i=>G.own[i]===t);
  for(const i of own())if(p.cash<0&&G.hs[i]){p.cash+=G.hs[i]*B[i].p/4;G.hs[i]=0;say('Houses sold.')}
  for(const i of own())if(p.cash<0&&!G.mort[i]){p.cash+=B[i].p/2;G.mort[i]=1;say(B[i].n+' mortgaged.')}
@@ -125,7 +125,7 @@ function gift(from,{to,give,cash}){if(!G.p[to]||to==from||G.p[to].out||!(cash>=0
 function sendGift(to,give,cash){const who=actor();if(give<0&&!(cash>0))return box('Choose a town or type an amount of money to give.',[]);
  if(cash<0||cash>spare_())return box(`You can give up to ₦${spare_()}. Borrowed money can’t be given away.`,[]);
  ask(`Give ${name(to)} ${[give>=0?B[give].n:'',cash?'₦'+cash:''].filter(Boolean).join(' and ')} for free?`,()=>{if(actor()===who)send({a:'gift',to,give,cash})})}
-function offer(from,d){const{to,give,get,cash}=d;if(!G.p[to]||to==from||G.p[to].out||(give>=0&&!canTrade(from,give))||(get>=0&&!canTrade(to,get))||(give<0&&get<0)||cash>G.p[from].cash||-cash>G.p[to].cash)return;
+function offer(from,d){const{to,give,get,cash}=d;if(!G.p[to]||to==from||G.p[to].out||(give>=0&&!canTrade(from,give))||(get>=0&&!canTrade(to,get))||(give<0&&get<0)||cash>Math.max(0,G.p[from].cash)||-cash>G.p[to].cash)return;
  G.offer={from,to,give,get,cash};G.msg=`${name(from)} offers ${name(to)}: ${give>=0?B[give].n:'no town'}${cash>0?' + ₦'+cash:''} for ${get>=0?B[get].n:'no town'}${cash<0?' + ₦'+-cash:''}.`;draw()}
 function answer(yes){const o=G.offer;G.offer=null;if(yes){if(o.give>=0)G.own[o.give]=o.to;if(o.get>=0)G.own[o.get]=o.from;G.p[o.from].cash-=o.cash;G.p[o.to].cash+=o.cash;G.msg='Trade done.'}else G.msg=`${name(o.to)} refused the trade.`;draw()}
 const value=(p,i)=>i<0?0:B[i].p*(group(i).some(k=>k!=i&&G.own[k]===p)?1.6:1)*(G.mort[i]?.5:1);
@@ -141,20 +141,27 @@ function act(seat,d){if(G.phase=='over'||G.phase=='move'||seat!==actor())return;
  if(d.a=='buy'&&G.phase=='buy'&&P().cash>=B[P().at].p){P().cash-=B[P().at].p;G.own[P().at]=seat;say(`Bought ${B[P().at].n}.`);G.phase='done';return draw()}
  if(d.a=='auction'&&G.phase=='buy')return auction(P().at);
  if(d.a=='end'&&G.phase=='done')return next();
+ if(G.owe){if(d.a=='bust'){const p=P();p.out=true;p.cash=0;p.loan=0;G.owe=null;(G.outs||(G.outs=[])).push(seat);B.forEach((s,i)=>{if(G.own[i]===seat){delete G.own[i];delete G.mort[i];delete G.hs[i]}});G.msg=`${name(seat)} is bankrupt and out.`;G.dbl=0;if(G.p.filter(x=>!x.out).length<2){finish();return draw()}return next()}
+  if(['roll','buy','auction','end','fine','usepass'].includes(d.a))return}
  if(d.a=='trade')return offer(seat,d);
  if(d.a=='gift')return gift(seat,d);
  if(d.a=='build'&&canBuild(i)){P().cash-=B[i].p/2;G.hs[i]=(G.hs[i]||0)+1;G.msg=`${name(seat)} built on ${B[i].n}.`;draw()}
  if(d.a=='sell'&&canSell(i)){P().cash+=B[i].p/4;G.hs[i]--;G.msg=`${B[i].n}: one building sold.`;draw()}
  if(G.phase=='roll'&&P().jail){if(d.a=='usepass'&&P().pass){P().pass--;P().jail=0;G.msg='Used a free pass.';return draw()}if(d.a=='fine'&&P().cash>=50){P().cash-=50;P().jail=0;G.msg='Paid ₦50 to leave.';return draw()}}
- if(d.a=='borrow'&&(d.n==100||d.n==500)&&(P().loan||0)+d.n<=LIMIT){P().loan=(P().loan||0)+d.n;P().cash+=d.n;G.msg=`${name(seat)} borrowed ₦${d.n} from the bank.`;return draw()}
- if(d.a=='repay'){const v=Math.min(P().loan||0,P().cash,d.n==100?100:LIMIT*3);if(v>0){P().loan-=v;P().cash-=v;G.msg=`${name(seat)} repaid ₦${v} to the bank.`;draw()}return}
+ if(d.a=='borrow'&&Number.isInteger(d.n)&&d.n>0&&(P().loan||0)+d.n<=LIMIT){P().loan=(P().loan||0)+d.n;P().cash+=d.n;G.msg=`${name(seat)} borrowed ₦${d.n} from the bank.`;return draw()}
+ if(d.a=='repay'){const v=Math.min(P().loan||0,P().cash,d.n>0?Math.floor(d.n):0);if(v>0){P().loan-=v;P().cash-=v;G.msg=`${name(seat)} repaid ₦${v} to the bank.`;draw()}return}
  if(d.a=='mort'&&canMort(i)){P().cash+=B[i].p/2;G.mort[i]=1;G.msg=`${B[i].n} mortgaged.`;draw()}
  if(d.a=='unmort'&&G.own[i]===seat&&G.mort[i]&&P().cash>=redeem(i)){P().cash-=redeem(i);delete G.mort[i];G.msg=`${B[i].n} redeemed.`;draw()}}
-function cpu(){const p=actor();if(guest||human(p)||G.phase=='over'||G.phase=='move')return;
- if(G.offer){const o=G.offer;return answer(value(o.to,o.give)+o.cash>=value(o.to,o.get)*1.15)}
- if(G.phase=='auction'){const a=G.auc,lim=Math.min(value(p,a.i),G.p[p].cash-80);return bidding(p,a.by!==p&&a.bid+10<=lim?10:0)}
- if(G.phase=='roll'){const i=B.findIndex((s,k)=>canBuild(k)&&P().cash>s.p/2+300);return act(p,i<0?{a:'roll'}:{a:'build',i})}
- if(G.phase=='buy')return act(p,{a:P().cash-B[P().at].p>=100?'buy':'auction'});next()}
+/* computer levels: cash kept when buying / building, auction keenness, profit wanted in a trade */
+const LEVEL={easy:{buy:400,build:700,bid:.7,deal:.95,skip:.35},medium:{buy:100,build:300,bid:1,deal:1.15,skip:0},hard:{buy:40,build:120,bid:1.25,deal:1.4,skip:0}};
+const blocks=(p,i)=>G.p.some((q,k)=>k!=p&&!q.out&&group(i).filter(x=>x!=i).every(x=>G.own[x]===k)&&group(i).length>1);
+function cpu(){const p=actor();if(guest||human(p)||G.phase=='over'||G.phase=='move')return;const hard=G.lv=='hard',L=LEVEL[G.lv]||LEVEL.medium;
+ if(G.offer){const o=G.offer,gives=hard&&o.get>=0&&group(o.get).length>1&&group(o.get).every(k=>k==o.get||G.own[k]===o.from)?B[o.get].p:0;return answer(value(o.to,o.give)+o.cash>=(value(o.to,o.get)+gives)*L.deal)}
+ if(G.phase=='auction'){const a=G.auc,lim=Math.min(value(p,a.i)*L.bid*(hard&&blocks(p,a.i)?1.3:1),G.p[p].cash-L.buy);return bidding(p,a.by!==p&&a.bid+10<=lim?10:0)}
+ if(G.phase=='roll'){if(hard){const m=B.findIndex((s,k)=>G.own[k]===p&&G.mort[k]&&P().cash>redeem(k)+300);if(m>=0)return act(p,{a:'unmort',i:m});
+   if(P().jail&&B.filter((s,k)=>s.p&&G.own[k]===undefined).length>10){if(P().pass)return act(p,{a:'usepass'});if(P().cash>250)return act(p,{a:'fine'})}}
+  const i=B.findIndex((s,k)=>canBuild(k)&&P().cash>s.p/2+L.build);return act(p,i<0?{a:'roll'}:{a:'build',i})}
+ if(G.phase=='buy'){const i=P().at,left=P().cash-B[i].p,wanted=hard&&(blocks(p,i)||value(p,i)>B[i].p);return act(p,{a:left>=(wanted?0:L.buy)&&Math.random()>=L.skip?'buy':'auction'})}next()}
 function send(d){if(guest)guest.send(d);else act(actor(),d)}
 const at=i=>i<7?[1,i+1]:i<20?[i-5,7]:i<27?[15,27-i]:[41-i,1];
 function show(i){const s={...B[i]};if(G&&G.jm){s.n=J(s.n);if(i==10)s.e='🔒'}$('pic').style.borderColor=GC[s.g]||'#ffd76a';$('pic').innerHTML=`<b>${s.e}</b>${s.n}${s.p?' · ₦'+s.p:''}`}
@@ -190,29 +197,29 @@ function tally(key,id,win,label,n){let t;try{t=JSON.parse(localStorage.getItem(k
  if(win&&id!==t.last){t.last=id;if(win.length)win.forEach(p=>t.w[p]++);else t.d++;put()}
  const el=document.getElementById('tally');el.textContent='Wins: '+Array.from({length:n},(_,p)=>label(p)+' '+t.w[p]).join(' · ')+' · Draws '+t.d+' ';
  const b=document.createElement('button');b.textContent='Clear tally';b.onclick=()=>{if(b.textContent=='Clear tally')return b.textContent='Tap again to clear';t={w:[0,0,0,0,0],d:0,last:t.last};put();tally(key,id,null,label,n)};el.appendChild(b)}
-function draw(){if(!G)return;seatNames();
+function draw(){if(!G)return;
+ if(!guest&&G.owe&&G.p[G.turn].cash>=0){G.owe.forEach(d=>{if(d.to!==undefined)G.p[d.to].cash+=d.rest});G.owe=null;say('Debt paid.')}seatNames();
  if(!guest&&G.phase!='move'&&G.msg&&!G.msg.endsWith(' to roll.')){const L=G.log||(G.log=[]);if(L[0]!==G.msg){if(L[0]&&G.msg.startsWith(L[0]))L[0]=G.msg;else L.unshift(G.msg);L.length=Math.min(L.length,40)}}
  $('log').replaceChildren(...(G.log||[]).map(t=>{const d=document.createElement('div');d.textContent=t;return d}));if(!guest)links.forEach(l=>l.send({names:akeemNames,G,me:l.seat,humans:[0,...links.map(x=>x.seat)]}));
  cells.forEach((e,i)=>{const x=B[i],o=G.own[i],h=G.hs[i]||0;e.innerHTML=(x.g!==undefined?`<i style="background:${GC[x.g]}"></i>`:'')+`<em>${G.jm&&i==10?'🔒':x.e}</em>${J(x.n).split(/[ -]/)[0]}`
  +(o!==undefined?`<s style="background:${COL[o]};color:${ink(COL[o])}">${G.mort[i]?'M':h==5?'🏨':h?'🏠'+h:'P'+(o+1)}</s>`:'')
  +`<span class="pawns">${G.p.map((p,k)=>!p.out&&p.at==i?`<span class="pawn${k==actor()?' now':''}" style="background:${COL[k]};color:${ink(COL[k])}">${k+1}</span>`:'').join('')}</span>`;e.setAttribute('aria-label',x.n+(o!==undefined?', owned by '+name(o):''))});show(P().at);
  $('players').replaceChildren(...G.p.map((p,i)=>{const d=document.createElement('div');d.className='pl'+(i==actor()?' on':'');d.style.background=COL[i];d.style.color=ink(COL[i]);d.textContent=`${name(i)}${guest&&i==me||links.length&&!guest&&!i?' (you)':''}: ${p.out?'out':'₦'+Math.round(p.cash)} · passes ${p.pass||0}${p.loan?' · loan ₦'+p.loan:''}${p.jail?J(' · in Go-slow'):''}`;return d}));
- tally('tally-land',G.id,G.phase=='over'&&G.win?G.win:null,name,G.p.length);dice();$('msg').textContent=G.msg;$('jm').value=G.jm?'1':'0';$('jm').disabled=!!guest;const a=[],who=actor(),my=mine(who)&&G.phase!='over'&&G.phase!='move';
+ tally('tally-land',G.id,G.phase=='over'&&G.win?G.win:null,name,G.p.length);dice();$('msg').textContent=G.msg;$('jm').value=G.jm?'1':'0';$('jm').disabled=!!guest;$('lv').value=G.lv||'medium';$('lv').disabled=!!guest;const a=[],who=actor(),my=mine(who)&&G.phase!='over'&&G.phase!='move';
  if(my){const t='P'+(who+1);if(G.offer)a.push(btn(t+' Accept',()=>send({a:'yes'})),btn('Refuse',()=>send({a:'no'})));
   else if(G.phase=='auction'){$('msg').textContent+=` Bid for ${B[G.auc.i].n}: ₦${G.auc.bid}`;a.push(btn(t+' +₦10',()=>send({a:'bid',n:10})),btn('+₦50',()=>send({a:'bid',n:50})),btn('Pass',()=>send({a:'pass'})))}
   else{if(G.phase=='roll'){a.push(btn(t+' Roll',()=>send({a:'roll'})));if(P().jail){a.push(btn('Pay ₦50',()=>ask(J('Pay ₦50 to leave Go-slow?'),()=>send({a:'fine'}))));if(P().pass)a.push(btn('Use free pass',()=>ask('Use one free pass?',()=>send({a:'usepass'}))))}}if(G.phase=='buy'){if(P().cash>=B[P().at].p)a.push(btn(`Buy ₦${B[P().at].p}`,()=>ask(`Buy ${B[P().at].n} for ₦${B[P().at].p}?`,()=>send({a:'buy'}))));a.push(btn('Auction',()=>ask(`Put ${B[P().at].n} up for auction?`,()=>send({a:'auction'}))))}}}
+ if(my&&G.owe&&!G.offer){a.length=0;const note=document.createElement('div');note.textContent=`You are short ₦${Math.ceil(-P().cash)}. Open My property to sell, mortgage or borrow.`;a.push(note,btn('Give up (bankrupt)',()=>ask('Declare bankruptcy and leave this game?',()=>send({a:'bust'}))))}
  $('act').replaceChildren(...a);
  const own=my&&!G.offer&&G.phase!='auction',m=[];
  if(own)B.forEach((s,i)=>{if(canBuild(i))m.push(btn(`Build ${s.n} ₦${s.p/2}`,()=>ask(`Build on ${s.n} for ₦${s.p/2}?`,()=>send({a:'build',i}))));if(canSell(i))m.push(btn(`Sell building ${s.n} +₦${s.p/4}`,()=>ask(`Sell one building on ${s.n} for ₦${s.p/4}?`,()=>send({a:'sell',i}))));if(canMort(i))m.push(btn(`Mortgage ${s.n} +₦${s.p/2}`,()=>ask(`Mortgage ${s.n} for ₦${s.p/2}? It earns no rent until redeemed.`,()=>send({a:'mort',i}))));if(G.own[i]===who&&G.mort[i])m.push(btn(`Redeem ${s.n} ₦${redeem(i)}`,()=>ask(`Redeem ${s.n} for ₦${redeem(i)}?`,()=>send({a:'unmort',i}))))});
  $('build').replaceChildren(...m);
- const L=own?P().loan||0:0,bk=[];if(own){for(const n of[100,500])if(L+n<=LIMIT)bk.push(btn(`Borrow ₦${n}`,()=>ask(`Borrow ₦${n}? The bank adds 10% each time you pass Start.`,()=>send({a:'borrow',n}))));
-  if(L&&P().cash>0){bk.push(btn('Repay ₦100',()=>ask('Repay ₦100?',()=>send({a:'repay',n:100}))),btn('Repay all I can',()=>ask(`Repay ₦${Math.min(L,P().cash)}?`,()=>send({a:'repay',n:0}))))}}
- $('bank').replaceChildren(...bk);$('trade').hidden=!own;
+ $('bank').hidden=!own;$('loaninfo').textContent=own?`Bank: you owe ₦${P().loan||0}. You can borrow up to ₦${LIMIT-(P().loan||0)}.`:'';$('trade').hidden=!own;
  const key=[G.id,who,JSON.stringify(G.own)].join();if(own&&key!=sent){sent=key;fill()}
  const now=G.p.map(p=>p.at).join();if(now!=pos&&$('snd').checked)tone(440,.1,.2);pos=now;
  $('new').hidden=$('end').hidden=!!guest;
  try{if(!guest&&G.phase!='move')localStorage.setItem('landlord3',JSON.stringify(G))}catch(e){}
- clearTimeout(draw.t);if(!guest&&G.phase!='over'&&G.phase!='move'){if(!human(who))draw.t=setTimeout(cpu,+$('pace').value);else if(G.phase=='done'&&!G.offer){const g=G;draw.t=setTimeout(()=>{if(G!==g||G.phase!='done'||G.offer)return;if(!$('modal').hidden||document.activeElement&&document.activeElement.tagName=='INPUT'&&document.activeElement.type=='number')return draw();next()},1800)}}}
+ clearTimeout(draw.t);if(!guest&&G.phase!='over'&&G.phase!='move'){if(!human(who))draw.t=setTimeout(cpu,+$('pace').value);else if(G.phase=='done'&&!G.offer&&!G.owe){const g=G;draw.t=setTimeout(()=>{if(G!==g||G.phase!='done'||G.offer||G.owe)return;if(!$('modal').hidden||document.activeElement&&document.activeElement.tagName=='INPUT'&&document.activeElement.type=='number')return draw();next()},1800)}}}
 function fill(){const who=actor(),opt=(el,list)=>el.replaceChildren(...list.map(([t,v])=>new Option(t,v)));
  opt($('to'),G.p.map((p,k)=>[name(k),k]).filter(([,k])=>k!=who&&!G.p[k].out));
  const towns=o=>[['No town',-1],...B.map((s,i)=>[s.n,i]).filter(([,i])=>canTrade(o,i))];
@@ -220,6 +227,11 @@ function fill(){const who=actor(),opt=(el,list)=>el.replaceChildren(...list.map(
 COL.forEach((c,i)=>{const l=document.createElement('label'),e=document.createElement('input');l.textContent='P'+(i+1)+' ';e.type='color';e.value=c;e.oninput=()=>{COL[i]=e.value;try{localStorage.setItem('landcol',JSON.stringify(COL))}catch(x){}draw()};l.appendChild(e);$('cols').appendChild(l)});
 $('jm').onchange=()=>{if(G&&!guest&&G.phase!='move'){G.jm=$('jm').value=='1';draw()}};
 $('gift').onclick=()=>sendGift(+$('to').value,+$('give').value,Math.round(+$('money').value)||0);
+function bank(kind){if(!G)return;const who=actor(),n=Math.round(+$('amount').value),L=P().loan||0,max=kind=='borrow'?LIMIT-L:Math.max(0,Math.min(L,P().cash));
+ if(!(n>0))return box('Type an amount first.',[]);if(n>max)return box(`The most you can ${kind} now is ₦${max}.`,[]);
+ ask(kind=='borrow'?`Borrow ₦${n}? The bank adds 10% each time you pass Start.`:`Repay ₦${n} to the bank?`,()=>{if(actor()===who){send({a:kind,n});$('amount').value=''}})}
+$('borrow').onclick=()=>bank('borrow');$('repay').onclick=()=>bank('repay');
+$('lv').onchange=()=>{if(G&&!guest){G.lv=$('lv').value;draw()}};
 $('offer').onclick=()=>ask('Send this trade offer?',()=>send({a:'trade',to:+$('to').value,give:+$('give').value,get:+$('get').value,cash:Math.round(+$('money').value)||0}));
 var away=new Set();
 window.akeemRename=()=>{if(guest)guest.send({hello:akeemMyName()});else draw()};

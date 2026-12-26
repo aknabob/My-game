@@ -1,6 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b1a10"><title>Akeem’s Game</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2b1a10"><title>Akeem’s Game</title><style>html,body{overscroll-behavior:none}
 body{margin:0;padding:24px;background:#2b1a10;color:#fbeed5;font:16px system-ui,sans-serif;text-align:center}h1{font:700 34px Georgia,serif;color:#f4c46a}
 a,button{display:block;box-sizing:border-box;width:100%;max-width:360px;margin:14px auto;padding:24px;border:0;border-radius:18px;background:#fbeed5;color:#2b1a10;font:700 22px Georgia,serif;text-decoration:none}[hidden]{display:none}</style></head><body>
 <h1>Akeem’s Game</h1><p>Choose a game</p><a href="ayo.html">Ayò Ọlọ́pọ́n</a><a href="draughts.html">Draughts</a><a href="whot.html">Whot</a><a href="cards.html">Cards</a><a href="landlord.html">Landlord</a><button id="i" hidden>Install app</button>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-let a;addEventListener('beforeinstallprompt',e=>{e.preventDefault();a=e;i.hidden=false});i.onclick=()=>{a.prompt();i.hidden=true};</script></body></html>
+let a;addEventListener('beforeinstallprompt',e=>{e.preventDefault();a=e;i.hidden=false});i.onclick=()=>{a.prompt();i.hidden=true};</script><style>iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#2b1a10;z-index:5}iframe[hidden]{display:none}</style>
+<script>const frames_={};
+function showGame(g){for(const k in frames_)frames_[k].hidden=k!==g;document.body.style.overflow=g?'hidden':''}
+document.querySelectorAll('a[href$=".html"]').forEach(a=>a.onclick=e=>{e.preventDefault();const g=a.getAttribute('href');
+ if(!frames_[g]){const f=document.createElement('iframe');f.allow='camera; screen-wake-lock';f.title=a.textContent;f.src=g;document.body.appendChild(f);frames_[g]=f}
+ history.pushState({g},'');showGame(g)});
+// Back on the home screen asks twice once a game is open
+history.replaceState({root:1},'');history.pushState({home:1},'');let warned=0;
+addEventListener('popstate',e=>{const st=e.state||{};showGame(st.g);if(st.root&&Object.keys(frames_).length){if(Date.now()-warned<2500)return history.back();warned=Date.now();history.pushState({home:1},'');
+ const t=document.createElement('p');t.textContent='Press Back again to close. This disconnects other phones.';t.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;background:#000;color:#fff;padding:12px;border-radius:10px';document.body.appendChild(t);setTimeout(()=>t.remove(),2500)}else if(st.root)history.back()});</script></body></html>

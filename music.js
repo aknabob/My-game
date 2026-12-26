@@ -22,7 +22,7 @@ else if(kind=='guitar'){voice(f,t,.5,.55,'triangle',.005,0,1);voice(f*2,t,.18,.1
 else if(kind=='bell'){voice(f*2,t,.9,.35,'sine',.005,0,1);voice(f*5.4,t,.25,.08,'sine')}
 else{const o=voice(f,t,.75,.6,'sine',.09,0,1),l=mc.createOscillator(),a=mc.createGain();l.frequency.value=5;a.gain.value=f*.012;l.connect(a);a.connect(o.frequency);l.start(t);l.stop(t+.8)}}
 // the games call this about every third of a second; each call plays two sixteenth notes
-function akeemStep(beat,tone,v){if(!mc)setup();if(mc.state=='suspended')mc.resume();const names=Object.keys(AKEEM_TUNES);
+function akeemStep(beat,tone,v){if(window.frameElement&&frameElement.hidden)return;if(!mc)setup();if(mc.state=='suspended')mc.resume();const names=Object.keys(AKEEM_TUNES);
 const x=AKEEM_TUNES[pick]||AKEEM_TUNES[names[(beat/96|0)%names.length]];out.gain.setValueAtTime(Math.min(v*2.2,.45),mc.currentTime);
 if(next<mc.currentTime||next>mc.currentTime+.6)next=mc.currentTime+.05;
 for(let h=0;h<2;h++){const n=beat*2+h,t=next+h*.165,s=n%16,root=x.chords[(n/16|0)%x.chords.length],m=x.mel[n%x.mel.length],on=p=>p&&p[s]=='x';
@@ -36,6 +36,7 @@ if(on(x.drum))voice(s%3?170:240,t,.16,.6,'sine',.004,s%3?260:150)}
 next+=.33}
 addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('div');bar.style.cssText='display:flex;justify-content:space-between;gap:8px;max-width:760px;margin:0 auto 6px';
 bar.innerHTML='<a href="index.html" style="color:#f4c46a;padding:6px">\u2039 Akeem\u2019s Game</a><select aria-label="Music tune" style="padding:6px;border-radius:8px"></select>';
+if(window.frameElement)bar.firstChild.onclick=e=>{e.preventDefault();parent.history.back()};
 const s=bar.lastChild;['Play all',...Object.keys(AKEEM_TUNES)].forEach(n=>s.add(new Option('\u266a '+n,n)));s.value=AKEEM_TUNES[pick]?pick:'Play all';s.onchange=()=>{pick=s.value;localStorage.setItem('akeem-tune',pick)};document.body.prepend(bar)});
 window.AKEEM_TUNES=AKEEM_TUNES;window.akeemStep=akeemStep;window.akeemTest=name=>{mc=null;next=0;pick=name};
 })();
@@ -55,3 +56,13 @@ window.akeemMyName=()=>{try{return akeemClean(localStorage.getItem('akeem-name')
 window.akeemNameBox=box=>{const p=document.createElement('p'),i=document.createElement('input');i.placeholder='Your name';i.maxLength=12;i.value=akeemMyName();i.setAttribute('aria-label','Your name');i.style.cssText='font:inherit;padding:8px;border-radius:8px;border:0';
 i.onchange=()=>{try{localStorage.setItem('akeem-name',i.value)}catch(e){}if(window.akeemRename)akeemRename()};p.appendChild(i);box.insertBefore(p,box.children[1]||null)};
 addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('phones');if(b)akeemNameBox(b)});
+// guard the two-phone link against accidental drops, and rejoin by code after a drop
+(()=>{const st=document.createElement('style');st.textContent='html,body{overscroll-behavior:none}';document.head.appendChild(st);
+const Native=window.RTCPeerConnection;if(!Native)return;const all=new Set();
+window.RTCPeerConnection=class extends Native{constructor(...a){super(...a);all.add(this)}};
+const live=()=>[...all].some(p=>p.connectionState=='connected');
+let join=null,was=false,tries=0,wait=0;
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||!e.isTrusted)return;const t=b.textContent.trim();if(t=='Join'){join=b;tries=0;was=false}else if(/^(Create|Make QR|Add a phone|Scan)/.test(t))join=null},true);
+setInterval(()=>{if(live()){was=true;tries=0;wait=0}else if(was&&join&&tries<24&&!document.hidden&&++wait>=3){wait=0;tries++;join.click()}},2000);
+addEventListener('beforeunload',e=>{if(live()){e.preventDefault();e.returnValue=''}});
+addEventListener('DOMContentLoaded',()=>{const P=window.Peer;if(P)window.Peer=class extends P{constructor(...a){super(...a);this.on('disconnected',()=>setTimeout(()=>{if(!this.destroyed)this.reconnect()},1500))}}})})();
