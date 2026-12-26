@@ -36,7 +36,7 @@ function scoopPlay(p,i,mask){const c=G.h[p].splice(i,1)[0],got=G.table.filter((x
   const t=match.total,top=Math.max(...t),w=t.map((x,k)=>x==top?who(k):'').filter(Boolean).join(' & ');
   end(match.round<4?`Round ${match.round} of 4 over: ${G.got.map((x,k)=>who(k)+' '+x).join(', ')}. Tap New game for the next round.`:`Final: ${t.map((x,k)=>[x,k]).sort((a,b)=>b[0]-a[0]).map(([x,k],i,l)=>ORD[l.findIndex(y=>y[0]==x)]+' '+who(k)+' '+x).join(', ')}. ${w} won! 🏆`)}}draw()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const sort=h=>h.sort((a,b)=>a.s-b.s||a.r-b.r),who=p=>'{'+p+'}',human=p=>p==0||!!(window.away&&away.has(p))||links.some(l=>l.seat==p)||!!(guest&&G.humans.includes(p)),label=p=>p==me?'You':(human(p)?'Player ':'Computer ')+(p+1),words=t=>t.replace(/\{(\d)\}/g,(m,p)=>label(+p)),nm=c=>RK(c.r)+SU[c.s],last=a=>a[a.length-1];
+const sort=h=>h.sort((a,b)=>a.s-b.s||a.r-b.r),who=p=>'{'+p+'}',human=p=>p==0||!!(window.away&&away.has(p))||links.some(l=>l.seat==p)||!!(guest&&G.humans.includes(p)),label=p=>(human(p)&&called(p))||(p==me?'You':(human(p)?'Player ':'Computer ')+(p+1)),words=t=>t.replace(/\{(\d)\}/g,(m,p)=>label(+p)),nm=c=>RK(c.r)+SU[c.s],last=a=>a[a.length-1];
 function card(c,fn,dim){const e=document.createElement(fn?'button':'div');e.className='card'+(c?(c.s%2?' red':''):' back')+(dim?' no':'');e.innerHTML=c?`${RK(c.r)}<br><b>${SU[c.s]}</b>`:'AKEEM';e.setAttribute('aria-label',c?nm(c):'Face-down card');if(fn)e.onclick=fn;return e}
 const button=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b};
 function start(){if(guest)return;away.clear();links.filter(l=>l.seat>=cfg.Players).forEach(l=>l.close());const g=$('game').value,n=g=='War'?2:g=='Whist'?4:+$('n').value;const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});shuffle(d);let table=[];if(g=='Eléwénjewé'){table=d.filter(c=>c.s==3&&[9,11,12,13].includes(c.r));table.forEach(c=>d.splice(d.indexOf(c),1))}
@@ -82,11 +82,14 @@ function act(p,a){if(G.over)return;const g=G.g;if(g=='War')return a.flip?flip():
  else if(c&&(!a.m||scoop(c,G.table,a.m)==a.m))scoopPlay(p,a.i,a.m|0)}
 function send(a){if(guest)guest.send(a);else act(me,a)}
 var away=new Set();
+window.akeemRename=()=>{if(guest)guest.send({hello:akeemMyName()});else draw()};
+function seatNames(){if(guest||!window.akeemMyName)return;akeemNames[0]=akeemMyName();for(let i=1;i<akeemNames.length;i++)if(!links.some(l=>l.seat==i)&&!away.has(i))akeemNames[i]=''}
+const called=p=>window.akeemNames&&akeemNames[p];
 /* phones: the creator runs the game, others join (up to 4) */
 const tell=t=>$('net').textContent=t,libs=()=>window.Peer||window.jsQR;
 function add(l){const used=links.map(x=>x.seat),free=p=>p<+cfg.Players&&!used.includes(p),seat=[...away].find(free)||[1,2,3].find(free);if(!seat||guest)return l.close();l.seat=seat;away.delete(seat);links.push(l);
- l.data=a=>act(l.seat,a);l.gone=()=>{links=links.filter(x=>x!=l);away.add(seat);tell(`Player ${seat+1} lost connection. The game waits: join again, or start a new game.`);sent='';draw()};tell(`Player ${seat+1} joined (${links.length+1} of ${cfg.Players}). Start a new game when all are in.`);sent='';draw();setTimeout(draw,600)}
-function joined(l){guest=l;links=[];l.data=d=>{G=d.G;G.humans=d.humans;me=d.me;draw()};l.gone=()=>{guest=null;me=0;tell('The game creator left.');start()};tell('Joined.');clearTimeout(draw.t)}
+ l.data=a=>{if(a&&a.hello!==undefined){akeemNames[l.seat]=akeemClean(a.hello);sent='';draw()}else act(l.seat,a)};akeemNames[l.seat]='';l.gone=()=>{links=links.filter(x=>x!=l);away.add(seat);tell(`Player ${seat+1} lost connection. The game waits: join again, or start a new game.`);sent='';draw()};tell(`Player ${seat+1} joined (${links.length+1} of ${cfg.Players}). Start a new game when all are in.`);sent='';draw();setTimeout(draw,600)}
+function joined(l){guest=l;links=[];l.data=d=>{window.akeemNames=(d.names||[]).map(n=>n&&akeemClean(n));G=d.G;G.humans=d.humans;me=d.me;draw()};l.gone=()=>{window.akeemNames=[];guest=null;me=0;tell('The game creator left.');start()};tell('Joined.');l.send({hello:akeemMyName()});setTimeout(()=>l.send({hello:akeemMyName()}),1200);clearTimeout(draw.t)}
 function wrapPeer(c,cb){const l={send:d=>c.send(d),close:()=>c.close()};c.on('data',d=>l.data&&l.data(d));c.on('close',()=>l.gone&&l.gone());c.on('open',()=>cb(l))}
 function server(id,ready){if(!window.Peer)return tell('No internet. Use the hotspot buttons.');if(peer)peer.destroy();tell('Connecting...');peer=id?new Peer(id):new Peer();peer.on('open',ready);peer.on('error',e=>tell(e.type=='peer-unavailable'?'No game with that code.':'Could not connect. Try again.'))}
 $('make').onclick=()=>{if(guest)return;const c=String(10000+Math.random()*90000|0);server('akeemcards-'+c,()=>tell('Code '+c+'. Others tap Join.'));if(window.Peer)peer.on('connection',x=>wrapPeer(x,add))};
@@ -106,7 +109,7 @@ function tally(key,id,win,label,n){let t;try{t=JSON.parse(localStorage.getItem(k
  if(win&&id!==t.last){t.last=id;if(win.length)win.forEach(p=>t.w[p]++);else t.d++;put()}
  const el=document.getElementById('tally');el.textContent='Wins: '+Array.from({length:n},(_,p)=>label(p)+' '+t.w[p]).join(' · ')+' · Draws '+t.d+' ';
  const b=document.createElement('button');b.textContent='Clear tally';b.onclick=()=>{if(b.textContent=='Clear tally')return b.textContent='Tap again to clear';t={w:[0,0,0,0,0],d:0,last:t.last};put();tally(key,id,null,label,n)};el.appendChild(b)}
-function draw(){if(!G)return;if(!guest){G.r=match.round;links.forEach(l=>l.send({G,me:l.seat,humans:[0,...links.map(x=>x.seat)]}))}
+function draw(){if(!G)return;seatNames();if(!guest){G.r=match.round;links.forEach(l=>l.send({names:akeemNames,G,me:l.seat,humans:[0,...links.map(x=>x.seat)]}))}
  const{g,h,over}=G,mine=!over&&G.turn==me;if(!h[me])return;$('game').value=g;$('game').disabled=$('n').disabled=$('yr').disabled=!!guest;$('new').hidden=!!guest;
  const now=[g,G.table.length,h[me].length].join();if(now!=seen){seen=now;sel=[]}$('rules').textContent=RULES[g];
  $('opp').textContent=h.map((x,p)=>p==me?'':`${label(p)}: ${x.length} cards`).filter(Boolean).join('  ·  ');

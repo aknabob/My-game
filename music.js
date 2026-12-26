@@ -48,3 +48,10 @@ if(live&&!lock&&!busy&&!document.hidden){busy=true;try{lock=await navigator.wake
 if(!live&&lock){lock.release();lock=null}
 if(note)note.textContent=!live?'':lock?'Screen stays on while connected.':'Keep this screen on, or the link may drop.'}
 document.addEventListener('visibilitychange',check);setInterval(check,3000)})();
+// player names, shared by all the games and remembered on this phone
+window.akeemNames=[];
+window.akeemClean=t=>String(t||'').replace(/[<>&{}]/g,'').trim().slice(0,12);
+window.akeemMyName=()=>{try{return akeemClean(localStorage.getItem('akeem-name'))}catch(e){return''}};
+window.akeemNameBox=box=>{const p=document.createElement('p'),i=document.createElement('input');i.placeholder='Your name';i.maxLength=12;i.value=akeemMyName();i.setAttribute('aria-label','Your name');i.style.cssText='font:inherit;padding:8px;border-radius:8px;border:0';
+i.onchange=()=>{try{localStorage.setItem('akeem-name',i.value)}catch(e){}if(window.akeemRename)akeemRename()};p.appendChild(i);box.insertBefore(p,box.children[1]||null)};
+addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('phones');if(b)akeemNameBox(b)});

@@ -56,7 +56,7 @@ let saved;try{saved=JSON.parse(localStorage.getItem('ayo'))}catch(e){}
 if(saved){Object.assign(cfg,saved.cfg);({G,hist,tally,starter}=saved)}
 const save=()=>{try{localStorage.setItem('ayo',JSON.stringify({cfg,G,hist,tally,starter}))}catch(e){}};
 const vs=()=>cfg.mode!='2 players';
-const nm=s=>s?(cfg.n2.trim()||(vs()?'Computer':'Player 2')):(cfg.n1.trim()||'Player 1');
+const nm=s=>(window.akeemNames&&akeemNames[s])||(s?(cfg.n2.trim()||(vs()?'Computer':'Player 2')):(cfg.n1.trim()||'Player 1'));
 const row=i=>i/6|0, sum=(b,s)=>b.slice(s*6,s*6+6).reduce((a,c)=>a+c,0);
 /* rules: same as the workbook */
 function play(b,p,side){let i=p,n,laps=0,first=(1-side)*6;
@@ -150,6 +150,7 @@ const lock=on=>{KEYS.forEach(i=>$(i).disabled=on);document.querySelectorAll('#se
 const NET=akeemNet('ayo',{names:['Player 1 (your row is below)','Player 2 (your row is below)'],
 join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);if(!s){if(NET.resume&&!G.over){draw();NET.send({G})}else start();NET.resume=true}else draw()},
 leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save()},
+redraw(){if(!busy)draw()},
 data(d){chain=chain.then(async()=>{while(busy)await nap();if(d.G){G=d.G;hist=[];draw();save()}else{busy=true;await move(d.p);busy=false}})}});
 const KEYS=['undo','clr'];
 const move0=move;move=p=>{if(NET.on&&G.turn==NET.side)NET.send({p});return move0(p)};

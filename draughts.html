@@ -67,7 +67,7 @@ function tone(f,d,v){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain
 const fx=(f,d=.12)=>cfg.fx=='On'&&tone(f,d,.25);
 addEventListener('pointerdown',()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!AC){AC=new C();setInterval(()=>{if(cfg.mus=='On'&&!document.hidden)akeemStep(beat++,tone,.07)},330)}AC.resume()});
 /* screen */
-const who=s=>s?(cfg.mode=='2 players'?'Dark':'Computer'):'Light';
+const who=s=>(window.akeemNames&&akeemNames[s])||(s?(cfg.mode=='2 players'?'Dark':'Computer'):'Light');
 const ai=()=>cfg.mode!='2 players'&&G.turn==1&&!G.over;
 function draw(){const[N,,,,mir,,text]=R[G.rule],[bg,lt,dk,rim]=TH[cfg.theme];for(const[k,v]of Object.entries({bg,lt,dk,rim}))document.body.style.setProperty('--'+k,v);
  const all=G.over||ai()?[]:moves(G.b,G.turn,G.rule),fit=all.filter(m=>path.every((s,i)=>m.path[i]==s));
@@ -112,6 +112,7 @@ const lock=on=>{KEYS.forEach(i=>$(i).disabled=on);document.querySelectorAll('#se
 const NET=akeemNet('draughts',{names:['Light','Dark'],
 join(s){oldMode=cfg.mode;cfg.mode='2 players';lock(true);$('new').hidden=s==1;document.body.classList.toggle('flip',s==1);path=[];if(!s){if(NET.resume&&!G.over){draw();NET.send({G})}else start();NET.resume=true}else draw()},
 leave(){cfg.mode=oldMode;lock(false);$('new').hidden=false;document.body.classList.remove('flip');draw();save()},
+redraw(){if(!busy)draw()},
 data(d){chain=chain.then(async()=>{while(busy)await nap();if(d.G){G=d.G;hist=[];path=[];draw();save()}else await play(d.m)})}});
 const KEYS=['undo','clr','draw'];
 const play0=play;play=m=>{if(NET.on&&G.turn==NET.side)NET.send({m});return play0(m)};
